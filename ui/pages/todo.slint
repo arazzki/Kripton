@@ -1,4 +1,4 @@
-import { Theme, TodoView } from "../theme.slint";
+import { Theme, Motion, TodoView } from "../theme.slint";
 import { IconCheck, IconClose, IconPlus } from "../icons.slint";
 
 export component TodoPage inherits Rectangle {
@@ -21,6 +21,16 @@ export component TodoPage inherits Rectangle {
     background: transparent;
 
     private property <float> completion: root.todo-total > 0 ? clamp(root.todo-done / root.todo-total, 0.0, 1.0) : 0.0;
+
+    // Staggered page entrance: hero element pops in, then the controls fade up.
+    private property <bool> entered: false;
+    init => {
+        root.entered = true;
+    }
+    private property <float> enter-0: root.entered ? 1.0 : 0.0;
+    private property <float> enter-1: root.entered ? 1.0 : 0.0;
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
     VerticalLayout {
         width: parent.width;
@@ -58,7 +68,7 @@ export component TodoPage inherits Rectangle {
 
                     animate width, background {
                         duration: 240ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
             }
@@ -93,7 +103,7 @@ export component TodoPage inherits Rectangle {
 
                 animate background, border-color, opacity {
                     duration: 160ms;
-                    easing: ease-out;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
                 Text {
@@ -108,7 +118,7 @@ export component TodoPage inherits Rectangle {
 
                     animate color {
                         duration: 160ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
 
@@ -125,6 +135,8 @@ export component TodoPage inherits Rectangle {
 
         // Scrollable Flickable stage (52px tall -> fits 2 x 26px rows cleanly)
         Rectangle {
+            opacity: clamp(root.enter-0, 0.0, 1.0);
+            transform-scale: 0.90 + 0.10 * root.enter-0;
             height: 52px;
             clip: true;
             background: transparent;
@@ -214,7 +226,7 @@ export component TodoPage inherits Rectangle {
 
                                 animate background, border-color {
                                     duration: 160ms;
-                                    easing: ease-out;
+                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
 
                                 // 6-dot drag grip visual
@@ -255,10 +267,17 @@ export component TodoPage inherits Rectangle {
                                         ? #FFFFFFE6
                                         : (row-toggle.has-hover ? #FFFFFFCC : Theme.ink-3);
                                     background: item.completed ? #FFFFFFE6 : transparent;
+                                    drop-shadow-blur: item.completed ? 6px : 0px;
+                                    drop-shadow-color: item.completed ? #FFFFFF2A : transparent;
+                                    transform-scale: row-toggle.pressed ? 0.82 : 1.0;
 
-                                    animate background, border-color {
-                                        duration: 160ms;
-                                        easing: ease-out;
+                                    animate background, border-color, drop-shadow-blur, drop-shadow-color {
+                                        duration: Motion.base;
+                                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                    }
+                                    animate transform-scale {
+                                        duration: row-toggle.pressed ? Motion.instant : Motion.emphasized;
+                                        easing: row-toggle.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
                                     }
 
                                     IconCheck {
@@ -269,9 +288,13 @@ export component TodoPage inherits Rectangle {
                                         tint: #09090B;
                                         opacity: item.completed ? 1.0 : 0.0;
 
-                                        animate opacity, width, height, x, y {
-                                            duration: 160ms;
-                                            easing: ease-out;
+                                        animate opacity {
+                                            duration: Motion.fast;
+                                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                        }
+                                        animate width, height, x, y {
+                                            duration: Motion.emphasized;
+                                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
                                         }
                                     }
                                 }
@@ -290,7 +313,7 @@ export component TodoPage inherits Rectangle {
 
                                     animate color {
                                         duration: 160ms;
-                                        easing: ease-out;
+                                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
                                 }
 
@@ -304,7 +327,7 @@ export component TodoPage inherits Rectangle {
 
                                     animate width {
                                         duration: 180ms;
-                                        easing: ease-out;
+                                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
                                 }
 
@@ -324,7 +347,7 @@ export component TodoPage inherits Rectangle {
 
                                     animate opacity, background, border-color {
                                         duration: 160ms;
-                                        easing: ease-out;
+                                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
 
                                     IconClose {
@@ -392,6 +415,7 @@ export component TodoPage inherits Rectangle {
 
         // Input bar (26px height)
         Rectangle {
+            opacity: root.enter-1;
             height: 26px;
             border-radius: 8px;
             background: Theme.glass-card;
@@ -400,7 +424,7 @@ export component TodoPage inherits Rectangle {
 
             animate border-color {
                 duration: 160ms;
-                easing: ease-out;
+                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
             }
 
             // Clicking left icon zone focuses input
@@ -471,7 +495,7 @@ export component TodoPage inherits Rectangle {
 
                 animate background, border-color {
                     duration: 160ms;
-                    easing: ease-out;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
                 Text {
@@ -486,7 +510,7 @@ export component TodoPage inherits Rectangle {
 
                     animate color {
                         duration: 160ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
 

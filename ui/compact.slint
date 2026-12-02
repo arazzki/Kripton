@@ -1,6 +1,6 @@
 // Kripton — Stealth filament & Compact/Closed pill view.
 
-import { Theme } from "./theme.slint";
+import { Theme, Motion } from "./theme.slint";
 import { BatteryRing, AudioWave, PlasmaOrb } from "./components.slint";
 
 export component CompactView inherits Rectangle {
@@ -64,9 +64,9 @@ export component CompactView inherits Rectangle {
         background: transparent;
         opacity: root.stealth-alpha;
 
-        // Clean centered 28 x 1.5 px frosted white pill line
+        // Clean centered 28 x 1.5 px frosted white pill line (grows from 18px as it fades in)
         Rectangle {
-            width: 28px;
+            width: 18px + 10px * root.stealth-alpha;
             height: 1.5px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
@@ -105,8 +105,9 @@ export component CompactView inherits Rectangle {
                 height: parent.height;
                 background: transparent;
 
+                // Emerges outward from the notch centre as the pill widens.
                 HorizontalLayout {
-                    x: 0px;
+                    x: (1.0 - root.compact-alpha) * 22px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;
@@ -144,7 +145,7 @@ export component CompactView inherits Rectangle {
 
                         animate width {
                             duration: 180ms;
-                            easing: ease-out;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
 
                         Rectangle {
@@ -161,7 +162,7 @@ export component CompactView inherits Rectangle {
 
                             animate opacity {
                                 duration: 180ms;
-                                easing: ease-out;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
 
                             Text {
@@ -182,6 +183,7 @@ export component CompactView inherits Rectangle {
             // Center slot: crisp clock
             Text {
                 horizontal-stretch: 0;
+                opacity: clamp((root.compact-alpha - 0.35) / 0.65, 0.0, 1.0);
                 text: root.clock-text;
                 color: Theme.ink;
                 font-size: 13px;
@@ -199,7 +201,7 @@ export component CompactView inherits Rectangle {
                 background: transparent;
 
                 HorizontalLayout {
-                    x: 0px;
+                    x: (1.0 - root.compact-alpha) * -22px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;

@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { Theme, Motion } from "../theme.slint";
 import {
     IconMusic,
     IconPrev,
@@ -36,7 +36,7 @@ component GlassSeekBar inherits Rectangle {
 
         animate height {
             duration: 160ms;
-            easing: ease-out;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
         Rectangle {
@@ -61,7 +61,7 @@ component GlassSeekBar inherits Rectangle {
 
         animate opacity {
             duration: 140ms;
-            easing: ease-out;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
     }
 
@@ -155,7 +155,7 @@ component FrostedCircleSkip inherits Rectangle {
 
         animate width, height, x, y, background, border-color, opacity {
             duration: 160ms;
-            easing: ease-out;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
         if !root.is-next: IconPrev {
@@ -206,25 +206,43 @@ component HeroPlayButton inherits Rectangle {
         border-width: 1px;
         border-color: play-touch.has-hover ? #FFFFFF75 : #FFFFFF58;
 
-        animate width, height, x, y, background, border-color {
-            duration: 150ms;
-            easing: ease-out;
+        drop-shadow-blur: play-touch.has-hover || root.playing ? 10px : 4px;
+        drop-shadow-color: play-touch.has-hover ? #FFFFFF30 : (root.playing ? #FFFFFF1C : #FFFFFF0C);
+
+        animate background, border-color, drop-shadow-blur, drop-shadow-color {
+            duration: Motion.base;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+        }
+        animate width, height, x, y {
+            duration: play-touch.pressed ? Motion.instant : Motion.emphasized;
+            easing: play-touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
         }
 
-        if root.playing: IconPause {
+        // Play/pause glyphs crossfade with a small rotate-in swap.
+        IconPause {
             width: root.btn-size * 0.40;
             height: root.btn-size * 0.40;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
             tint: #FFFFFF;
+            opacity: root.playing ? 1.0 : 0.0;
+            transform-scale: root.playing ? 1.0 : 0.6;
+            transform-rotation: root.playing ? 0deg : -45deg;
+            animate opacity { duration: Motion.fast; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            animate transform-scale, transform-rotation { duration: Motion.emphasized; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
         }
 
-        if !root.playing: IconPlay {
+        IconPlay {
             width: root.btn-size * 0.40;
             height: root.btn-size * 0.40;
             x: (parent.width - self.width) / 2 + 1px;
             y: (parent.height - self.height) / 2;
             tint: #FFFFFF;
+            opacity: root.playing ? 0.0 : 1.0;
+            transform-scale: root.playing ? 0.6 : 1.0;
+            transform-rotation: root.playing ? 45deg : 0deg;
+            animate opacity { duration: Motion.fast; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            animate transform-scale, transform-rotation { duration: Motion.emphasized; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
         }
     }
 
@@ -254,7 +272,7 @@ component LyricsTogglePill inherits Rectangle {
 
     animate background, border-color {
         duration: 160ms;
-        easing: ease-out;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
     }
 
     HorizontalLayout {
@@ -279,7 +297,7 @@ component LyricsTogglePill inherits Rectangle {
 
             animate color {
                 duration: 160ms;
-                easing: ease-out;
+                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
             }
         }
     }
@@ -337,6 +355,16 @@ export component MusicPage inherits Rectangle {
     // One-frame snap + smooth vertical glide when lyrics-revision increments
     private property <bool> lyrics-entering: false;
 
+    // Staggered page entrance: hero element pops in, then the controls fade up.
+    private property <bool> entered: false;
+    init => {
+        root.entered = true;
+    }
+    private property <float> enter-0: root.entered ? 1.0 : 0.0;
+    private property <float> enter-1: root.entered ? 1.0 : 0.0;
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+
     lyrics-reveal-timer := Timer {
         interval: 16ms;
         running: false;
@@ -364,6 +392,8 @@ export component MusicPage inherits Rectangle {
 
         // Left: 64x64 squircle album art (no radial glow halo)
         Rectangle {
+            opacity: clamp(root.enter-0, 0.0, 1.0);
+            transform-scale: 0.78 + 0.22 * root.enter-0;
             width: 64px;
             background: transparent;
 
@@ -378,231 +408,236 @@ export component MusicPage inherits Rectangle {
         }
 
         // Right: title + source pill, interactive seek bar, transport row
-        VerticalLayout {
+        Rectangle {
             horizontal-stretch: 1;
-            alignment: space-between;
-            spacing: 2px;
+            background: transparent;
+            opacity: root.enter-1;
 
-            // Top right: Title, subtitle, and clickable frosted white Source App Pill
-            HorizontalLayout {
-                height: 32px;
-                spacing: 8px;
+            VerticalLayout {
+                alignment: space-between;
+                spacing: 2px;
 
-                VerticalLayout {
-                    horizontal-stretch: 1;
-                    min-width: 0px;
-                    alignment: center;
+                // Top right: Title, subtitle, and clickable frosted white Source App Pill
+                HorizontalLayout {
+                    height: 32px;
+                    spacing: 8px;
+
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: center;
+                        spacing: 0px;
+
+                        Text {
+                            min-width: 0px;
+                            text: root.track-title;
+                            color: #FFFFFF;
+                            font-size: 13.5px;
+                            font-weight: 700;
+                            overflow: TextOverflow.elide;
+                        }
+
+                        Text {
+                            min-width: 0px;
+                            text: root.track-subtitle;
+                            color: #FFFFFFA6;
+                            font-size: 10.5px;
+                            font-weight: 400;
+                            overflow: TextOverflow.elide;
+                        }
+                    }
+
+                    // Clickable frosted white Source App Pill
+                    Rectangle {
+                        y: (parent.height - self.height) / 2;
+                        height: 20px;
+                        max-width: 112px;
+                        border-radius: 10px;
+                        background: root.media-available
+                            ? (source-touch.pressed ? Theme.glass-pill-press : (source-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
+                            : Theme.glass-card;
+                        border-width: 1px;
+                        border-color: (root.media-available && source-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+                        opacity: root.media-available ? 1.0 : 0.0;
+
+                        animate background, border-color, opacity {
+                            duration: 160ms;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                        }
+
+                        HorizontalLayout {
+                            padding-left: 7px;
+                            padding-right: 7px;
+                            spacing: 4px;
+                            alignment: center;
+
+                            if root.media-source != "": Text {
+                                min-width: 0px;
+                                text: root.media-source;
+                                color: source-touch.has-hover ? Theme.ink : Theme.ink-2;
+                                font-size: 9.5px;
+                                font-weight: 600;
+                                vertical-alignment: center;
+                                overflow: TextOverflow.elide;
+
+                                animate color {
+                                    duration: 160ms;
+                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                }
+                            }
+
+                            IconLink {
+                                width: 10px;
+                                height: 10px;
+                                y: (parent.height - self.height) / 2;
+                                tint: source-touch.has-hover ? #FFFFFF : Theme.ink-2;
+                            }
+                        }
+
+                        source-touch := TouchArea {
+                            enabled: root.media-available;
+                            mouse-cursor: root.media-available ? pointer : default;
+                            clicked => {
+                                if (root.media-available) {
+                                    root.media-open-source();
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Interactive Seek Bar row (16px hit height)
+                HorizontalLayout {
+                    height: 16px;
+                    spacing: 6px;
+
+                    Text {
+                        min-width: 30px;
+                        text: root.elapsed-text;
+                        color: Theme.ink-3;
+                        font-size: 9.5px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                    }
+
+                    GlassSeekBar {
+                        horizontal-stretch: 1;
+                        seek-enabled: root.seek-enabled;
+                        seek-fraction <=> root.seek-fraction;
+                        seek-dragging <=> root.seek-dragging;
+                        seek-start => {
+                            root.media-seek-start();
+                        }
+                        seek-preview(f) => {
+                            root.media-seek-preview(f);
+                        }
+                        seek-commit(f) => {
+                            root.media-seek-commit(f);
+                        }
+                    }
+
+                    Text {
+                        min-width: 34px;
+                        text: root.remaining-text;
+                        color: Theme.ink-3;
+                        font-size: 9.5px;
+                        font-weight: 500;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                    }
+                }
+
+                // Transport row: subtle white wave on left, Prev/Play/Next centered, Lyrics pill on right
+                HorizontalLayout {
+                    height: 34px;
                     spacing: 0px;
 
-                    Text {
-                        min-width: 0px;
-                        text: root.track-title;
-                        color: #FFFFFF;
-                        font-size: 13.5px;
-                        font-weight: 700;
-                        overflow: TextOverflow.elide;
+                    // Left balance slot matching right Lyrics pill width (62px)
+                    Rectangle {
+                        width: 62px;
+                        height: parent.height;
+                        background: transparent;
+
+                        HorizontalLayout {
+                            x: 2px;
+                            y: (parent.height - self.height) / 2;
+                            height: 12px;
+                            spacing: 2px;
+                            alignment: start;
+                            opacity: root.media-playing ? 0.90 : (root.media-available ? 0.30 : 0.14);
+
+                            animate opacity {
+                                duration: 220ms;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                            }
+
+                            for level in [root.wave-0, root.wave-1, root.wave-2, root.wave-3, root.wave-4]: Rectangle {
+                                width: 2px;
+                                height: 12px;
+                                background: transparent;
+
+                                Rectangle {
+                                    width: 2px;
+                                    height: 2.5px + clamp(level, 0.0, 1.0) * 9.5px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 1px;
+                                    background: root.media-playing ? #FFFFFF : Theme.ink-3;
+                                }
+                            }
+                        }
                     }
 
-                    Text {
-                        min-width: 0px;
-                        text: root.track-subtitle;
-                        color: #FFFFFFA6;
-                        font-size: 10.5px;
-                        font-weight: 400;
-                        overflow: TextOverflow.elide;
-                    }
-                }
-
-                // Clickable frosted white Source App Pill
-                Rectangle {
-                    y: (parent.height - self.height) / 2;
-                    height: 20px;
-                    max-width: 112px;
-                    border-radius: 10px;
-                    background: root.media-available
-                        ? (source-touch.pressed ? Theme.glass-pill-press : (source-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
-                        : Theme.glass-card;
-                    border-width: 1px;
-                    border-color: (root.media-available && source-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
-                    opacity: root.media-available ? 1.0 : 0.0;
-
-                    animate background, border-color, opacity {
-                        duration: 160ms;
-                        easing: ease-out;
-                    }
-
+                    // Centered transport buttons
                     HorizontalLayout {
-                        padding-left: 7px;
-                        padding-right: 7px;
-                        spacing: 4px;
+                        horizontal-stretch: 1;
+                        height: parent.height;
+                        spacing: 10px;
                         alignment: center;
 
-                        if root.media-source != "": Text {
-                            min-width: 0px;
-                            text: root.media-source;
-                            color: source-touch.has-hover ? Theme.ink : Theme.ink-2;
-                            font-size: 9.5px;
-                            font-weight: 600;
-                            vertical-alignment: center;
-                            overflow: TextOverflow.elide;
-
-                            animate color {
-                                duration: 160ms;
-                                easing: ease-out;
-                            }
-                        }
-
-                        IconLink {
-                            width: 10px;
-                            height: 10px;
+                        FrostedCircleSkip {
                             y: (parent.height - self.height) / 2;
-                            tint: source-touch.has-hover ? #FFFFFF : Theme.ink-2;
+                            btn-size: 26px;
+                            enabled: root.can-skip-previous;
+                            is-next: false;
+                            clicked => {
+                                root.media-previous();
+                            }
                         }
-                    }
 
-                    source-touch := TouchArea {
-                        enabled: root.media-available;
-                        mouse-cursor: root.media-available ? pointer : default;
-                        clicked => {
-                            if (root.media-available) {
-                                root.media-open-source();
+                        HeroPlayButton {
+                            y: (parent.height - self.height) / 2;
+                            btn-size: 34px;
+                            playing: root.media-playing;
+                            clicked => {
+                                root.media-play-pause();
+                            }
+                        }
+
+                        FrostedCircleSkip {
+                            y: (parent.height - self.height) / 2;
+                            btn-size: 26px;
+                            enabled: root.can-skip-next;
+                            is-next: true;
+                            clicked => {
+                                root.media-next();
                             }
                         }
                     }
-                }
-            }
 
-            // Interactive Seek Bar row (16px hit height)
-            HorizontalLayout {
-                height: 16px;
-                spacing: 6px;
+                    // Right-aligned frosted white Lyrics pill
+                    Rectangle {
+                        width: 62px;
+                        height: parent.height;
+                        background: transparent;
 
-                Text {
-                    min-width: 30px;
-                    text: root.elapsed-text;
-                    color: Theme.ink-3;
-                    font-size: 9.5px;
-                    font-weight: 500;
-                    vertical-alignment: center;
-                }
-
-                GlassSeekBar {
-                    horizontal-stretch: 1;
-                    seek-enabled: root.seek-enabled;
-                    seek-fraction <=> root.seek-fraction;
-                    seek-dragging <=> root.seek-dragging;
-                    seek-start => {
-                        root.media-seek-start();
-                    }
-                    seek-preview(f) => {
-                        root.media-seek-preview(f);
-                    }
-                    seek-commit(f) => {
-                        root.media-seek-commit(f);
-                    }
-                }
-
-                Text {
-                    min-width: 34px;
-                    text: root.remaining-text;
-                    color: Theme.ink-3;
-                    font-size: 9.5px;
-                    font-weight: 500;
-                    vertical-alignment: center;
-                    horizontal-alignment: right;
-                }
-            }
-
-            // Transport row: subtle white wave on left, Prev/Play/Next centered, Lyrics pill on right
-            HorizontalLayout {
-                height: 34px;
-                spacing: 0px;
-
-                // Left balance slot matching right Lyrics pill width (62px)
-                Rectangle {
-                    width: 62px;
-                    height: parent.height;
-                    background: transparent;
-
-                    HorizontalLayout {
-                        x: 2px;
-                        y: (parent.height - self.height) / 2;
-                        height: 12px;
-                        spacing: 2px;
-                        alignment: start;
-                        opacity: root.media-playing ? 0.90 : (root.media-available ? 0.30 : 0.14);
-
-                        animate opacity {
-                            duration: 220ms;
-                            easing: ease-out;
-                        }
-
-                        for level in [root.wave-0, root.wave-1, root.wave-2, root.wave-3, root.wave-4]: Rectangle {
-                            width: 2px;
-                            height: 12px;
-                            background: transparent;
-
-                            Rectangle {
-                                width: 2px;
-                                height: 2.5px + clamp(level, 0.0, 1.0) * 9.5px;
-                                y: (parent.height - self.height) / 2;
-                                border-radius: 1px;
-                                background: root.media-playing ? #FFFFFF : Theme.ink-3;
+                        LyricsTogglePill {
+                            x: parent.width - self.width;
+                            y: (parent.height - self.height) / 2;
+                            active: root.lyrics-enabled;
+                            compact: false;
+                            clicked => {
+                                root.lyrics-toggle();
                             }
-                        }
-                    }
-                }
-
-                // Centered transport buttons
-                HorizontalLayout {
-                    horizontal-stretch: 1;
-                    height: parent.height;
-                    spacing: 10px;
-                    alignment: center;
-
-                    FrostedCircleSkip {
-                        y: (parent.height - self.height) / 2;
-                        btn-size: 26px;
-                        enabled: root.can-skip-previous;
-                        is-next: false;
-                        clicked => {
-                            root.media-previous();
-                        }
-                    }
-
-                    HeroPlayButton {
-                        y: (parent.height - self.height) / 2;
-                        btn-size: 34px;
-                        playing: root.media-playing;
-                        clicked => {
-                            root.media-play-pause();
-                        }
-                    }
-
-                    FrostedCircleSkip {
-                        y: (parent.height - self.height) / 2;
-                        btn-size: 26px;
-                        enabled: root.can-skip-next;
-                        is-next: true;
-                        clicked => {
-                            root.media-next();
-                        }
-                    }
-                }
-
-                // Right-aligned frosted white Lyrics pill
-                Rectangle {
-                    width: 62px;
-                    height: parent.height;
-                    background: transparent;
-
-                    LyricsTogglePill {
-                        x: parent.width - self.width;
-                        y: (parent.height - self.height) / 2;
-                        active: root.lyrics-enabled;
-                        compact: false;
-                        clicked => {
-                            root.lyrics-toggle();
                         }
                     }
                 }
@@ -775,11 +810,11 @@ export component MusicPage inherits Rectangle {
 
                 animate opacity {
                     duration: root.lyrics-entering ? 0ms : 220ms;
-                    easing: ease-out;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
                 animate y {
                     duration: root.lyrics-entering ? 0ms : 220ms;
-                    easing: ease-out;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
                 if root.lyrics-available: VerticalLayout {

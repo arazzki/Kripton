@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { Theme, Motion } from "../theme.slint";
 
 component AdjustMinutePill inherits Rectangle {
     in property <string> label: "-5";
@@ -26,7 +26,7 @@ component AdjustMinutePill inherits Rectangle {
 
         animate x, y, width, height, background, border-color, opacity {
             duration: 160ms;
-            easing: ease-out;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
         Text {
@@ -41,7 +41,7 @@ component AdjustMinutePill inherits Rectangle {
 
             animate color {
                 duration: 160ms;
-                easing: ease-out;
+                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
             }
         }
     }
@@ -77,9 +77,19 @@ export component FocusPage inherits Rectangle {
     private property <int> active-preset-idx: root.focus-minutes == 15 ? 0 : (root.focus-minutes == 25 ? 1 : (root.focus-minutes == 45 ? 2 : (root.focus-minutes == 60 ? 3 : -1)));
     private property <float> display-progress: clamp(root.focus-progress, 0.0, 1.0);
 
+    // Staggered page entrance: hero element pops in, then the controls fade up.
+    private property <bool> entered: false;
+    init => {
+        root.entered = true;
+    }
+    private property <float> enter-0: root.entered ? 1.0 : 0.0;
+    private property <float> enter-1: root.entered ? 1.0 : 0.0;
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+
     animate display-progress {
         duration: root.focus-running ? 60ms : 200ms;
-        easing: ease-out;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
     }
 
     HorizontalLayout {
@@ -93,6 +103,8 @@ export component FocusPage inherits Rectangle {
 
         // Left: 90x90 circular Focus Progress Ring (no radial halo blob)
         Rectangle {
+            opacity: clamp(root.enter-0, 0.0, 1.0);
+            transform-scale: 0.78 + 0.22 * root.enter-0;
             width: 92px;
             background: transparent;
 
@@ -139,7 +151,7 @@ export component FocusPage inherits Rectangle {
 
                     animate stroke {
                         duration: 220ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
                     MoveTo { x: 44; y: 7; }
@@ -192,7 +204,7 @@ export component FocusPage inherits Rectangle {
 
                         animate color {
                             duration: 180ms;
-                            easing: ease-out;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
                     }
                 }
@@ -200,218 +212,223 @@ export component FocusPage inherits Rectangle {
         }
 
         // Right controls column (92px tall, spacing 6px)
-        VerticalLayout {
+        Rectangle {
             horizontal-stretch: 1;
             height: 92px;
-            alignment: space-between;
-            spacing: 6px;
+            background: transparent;
+            opacity: root.enter-1;
 
-            // Top row: session label, plain muted completed count, Reset white glass pill
-            HorizontalLayout {
-                height: 18px;
-                spacing: 8px;
+            VerticalLayout {
+                alignment: space-between;
+                spacing: 6px;
 
-                Text {
-                    min-width: 0px;
-                    text: root.focus-session;
-                    color: Theme.ink;
-                    font-size: 12px;
-                    font-weight: 600;
-                    vertical-alignment: center;
-                    overflow: TextOverflow.elide;
-                }
-
-                Rectangle {
-                    horizontal-stretch: 1;
-                    background: transparent;
-                }
-
-                Text {
-                    text: "\{root.focus-completed} done";
-                    color: #FFFFFF80;
-                    font-size: 10px;
-                    font-weight: 500;
-                    vertical-alignment: center;
-                }
-
-                // Animated Reset white glass pill
-                Rectangle {
-                    y: (parent.height - self.height) / 2;
-                    width: 42px;
+                // Top row: session label, plain muted completed count, Reset white glass pill
+                HorizontalLayout {
                     height: 18px;
-                    border-radius: 9px;
-                    background: reset-touch.pressed
-                        ? Theme.glass-pill-press
-                        : (reset-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
-                    border-width: 1px;
-                    border-color: reset-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle;
+                    spacing: 8px;
 
-                    animate background, border-color {
-                        duration: 160ms;
-                        easing: ease-out;
+                    Text {
+                        min-width: 0px;
+                        text: root.focus-session;
+                        color: Theme.ink;
+                        font-size: 12px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: TextOverflow.elide;
+                    }
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        background: transparent;
                     }
 
                     Text {
-                        width: parent.width;
-                        height: parent.height;
-                        text: "Reset";
-                        color: reset-touch.has-hover ? Theme.ink : Theme.ink-2;
-                        font-size: 9.5px;
+                        text: "\{root.focus-completed} done";
+                        color: #FFFFFF80;
+                        font-size: 10px;
                         font-weight: 500;
-                        horizontal-alignment: center;
                         vertical-alignment: center;
-
-                        animate color {
-                            duration: 160ms;
-                            easing: ease-out;
-                        }
                     }
 
-                    reset-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            root.focus-reset();
-                        }
-                    }
-                }
-            }
-
-            // Middle row: Hero frosted white Start/Pause button + -5 / +5 adjust pills
-            HorizontalLayout {
-                height: 30px;
-                spacing: 6px;
-
-                Rectangle {
-                    horizontal-stretch: 1;
-                    height: 30px;
-                    background: transparent;
-
-                    private property <length> hero-inset: start-touch.pressed ? 1px : 0px;
-
+                    // Animated Reset white glass pill
                     Rectangle {
-                        x: parent.hero-inset;
-                        y: parent.hero-inset;
-                        width: parent.width - parent.hero-inset * 2;
-                        height: parent.height - parent.hero-inset * 2;
+                        y: (parent.height - self.height) / 2;
+                        width: 42px;
+                        height: 18px;
                         border-radius: 9px;
-                        background: root.focus-running
-                            ? (start-touch.pressed ? #FFFFFF1E : (start-touch.has-hover ? #FFFFFF32 : #FFFFFF20))
-                            : (start-touch.pressed ? #FFFFFF1E : (start-touch.has-hover ? #FFFFFF38 : #FFFFFF28));
+                        background: reset-touch.pressed
+                            ? Theme.glass-pill-press
+                            : (reset-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
                         border-width: 1px;
-                        border-color: start-touch.has-hover ? #FFFFFF60 : #FFFFFF4A;
+                        border-color: reset-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle;
 
-                        animate x, y, width, height, background, border-color {
+                        animate background, border-color {
                             duration: 160ms;
-                            easing: ease-out;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
 
                         Text {
                             width: parent.width;
                             height: parent.height;
-                            text: root.focus-running ? "Pause session" : "Start focus";
-                            color: #FFFFFF;
-                            font-size: 12px;
-                            font-weight: 600;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    start-touch := TouchArea {
-                        mouse-cursor: pointer;
-                        clicked => {
-                            root.focus-toggle();
-                        }
-                    }
-                }
-
-                AdjustMinutePill {
-                    label: "-5";
-                    at-limit: root.focus-minutes <= 5;
-                    clicked => {
-                        root.focus-adjust(-5);
-                    }
-                }
-
-                AdjustMinutePill {
-                    label: "+5";
-                    at-limit: root.focus-minutes >= 120;
-                    clicked => {
-                        root.focus-adjust(5);
-                    }
-                }
-            }
-
-            // Bottom row: Segmented white glass bar ([15, 25, 45, 60]) with sliding pill
-            seg-bar := Rectangle {
-                height: 26px;
-                border-radius: 9px;
-                background: Theme.glass-card;
-                border-width: 1px;
-                border-color: Theme.glass-rim-subtle;
-
-                // Animated sliding white glass pill
-                Rectangle {
-                    x: 2px + max(root.active-preset-idx, 0) * ((seg-bar.width - 4px) / 4);
-                    y: 2px;
-                    width: (seg-bar.width - 4px) / 4;
-                    height: seg-bar.height - 4px;
-                    border-radius: 7px;
-                    background: #FFFFFF24;
-                    border-width: 1px;
-                    border-color: #FFFFFF4A;
-                    opacity: root.active-preset-idx >= 0 ? 1.0 : 0.0;
-
-                    animate x {
-                        duration: 200ms;
-                        easing: ease-out;
-                    }
-                    animate opacity {
-                        duration: 160ms;
-                        easing: ease-out;
-                    }
-                }
-
-                HorizontalLayout {
-                    width: parent.width;
-                    height: parent.height;
-                    padding: 2px;
-                    spacing: 0px;
-
-                    for preset in root.focus-presets: Rectangle {
-                        horizontal-stretch: 1;
-                        border-radius: 7px;
-                        background: (root.focus-minutes != preset && preset-touch.has-hover)
-                            ? (preset-touch.pressed ? Theme.glass-pill-hover : Theme.glass-pill)
-                            : transparent;
-
-                        animate background {
-                            duration: 160ms;
-                            easing: ease-out;
-                        }
-
-                        Text {
-                            width: parent.width;
-                            height: parent.height;
-                            text: "\{preset} min";
-                            color: root.focus-minutes == preset
-                                ? #FFFFFF
-                                : (preset-touch.has-hover ? Theme.ink : Theme.ink-2);
-                            font-size: 10.5px;
-                            font-weight: 600;
+                            text: "Reset";
+                            color: reset-touch.has-hover ? Theme.ink : Theme.ink-2;
+                            font-size: 9.5px;
+                            font-weight: 500;
                             horizontal-alignment: center;
                             vertical-alignment: center;
 
                             animate color {
                                 duration: 160ms;
-                                easing: ease-out;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
                         }
 
-                        preset-touch := TouchArea {
+                        reset-touch := TouchArea {
                             mouse-cursor: pointer;
                             clicked => {
-                                root.focus-preset(preset);
+                                root.focus-reset();
+                            }
+                        }
+                    }
+                }
+
+                // Middle row: Hero frosted white Start/Pause button + -5 / +5 adjust pills
+                HorizontalLayout {
+                    height: 30px;
+                    spacing: 6px;
+
+                    Rectangle {
+                        horizontal-stretch: 1;
+                        height: 30px;
+                        background: transparent;
+
+                        private property <length> hero-inset: start-touch.pressed ? 1px : 0px;
+
+                        Rectangle {
+                            x: parent.hero-inset;
+                            y: parent.hero-inset;
+                            width: parent.width - parent.hero-inset * 2;
+                            height: parent.height - parent.hero-inset * 2;
+                            border-radius: 9px;
+                            background: root.focus-running
+                                ? (start-touch.pressed ? #FFFFFF1E : (start-touch.has-hover ? #FFFFFF32 : #FFFFFF20))
+                                : (start-touch.pressed ? #FFFFFF1E : (start-touch.has-hover ? #FFFFFF38 : #FFFFFF28));
+                            border-width: 1px;
+                            border-color: start-touch.has-hover ? #FFFFFF60 : #FFFFFF4A;
+
+                            animate x, y, width, height, background, border-color {
+                                duration: 160ms;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                            }
+
+                            Text {
+                                width: parent.width;
+                                height: parent.height;
+                                text: root.focus-running ? "Pause session" : "Start focus";
+                                color: #FFFFFF;
+                                font-size: 12px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                            }
+                        }
+
+                        start-touch := TouchArea {
+                            mouse-cursor: pointer;
+                            clicked => {
+                                root.focus-toggle();
+                            }
+                        }
+                    }
+
+                    AdjustMinutePill {
+                        label: "-5";
+                        at-limit: root.focus-minutes <= 5;
+                        clicked => {
+                            root.focus-adjust(-5);
+                        }
+                    }
+
+                    AdjustMinutePill {
+                        label: "+5";
+                        at-limit: root.focus-minutes >= 120;
+                        clicked => {
+                            root.focus-adjust(5);
+                        }
+                    }
+                }
+
+                // Bottom row: Segmented white glass bar ([15, 25, 45, 60]) with sliding pill
+                seg-bar := Rectangle {
+                    height: 26px;
+                    border-radius: 9px;
+                    background: Theme.glass-card;
+                    border-width: 1px;
+                    border-color: Theme.glass-rim-subtle;
+
+                    // Animated sliding white glass pill
+                    Rectangle {
+                        x: 2px + max(root.active-preset-idx, 0) * ((seg-bar.width - 4px) / 4);
+                        y: 2px;
+                        width: (seg-bar.width - 4px) / 4;
+                        height: seg-bar.height - 4px;
+                        border-radius: 7px;
+                        background: #FFFFFF24;
+                        border-width: 1px;
+                        border-color: #FFFFFF4A;
+                        opacity: root.active-preset-idx >= 0 ? 1.0 : 0.0;
+
+                        animate x {
+                            duration: 200ms;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                        }
+                        animate opacity {
+                            duration: 160ms;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                        }
+                    }
+
+                    HorizontalLayout {
+                        width: parent.width;
+                        height: parent.height;
+                        padding: 2px;
+                        spacing: 0px;
+
+                        for preset in root.focus-presets: Rectangle {
+                            horizontal-stretch: 1;
+                            border-radius: 7px;
+                            background: (root.focus-minutes != preset && preset-touch.has-hover)
+                                ? (preset-touch.pressed ? Theme.glass-pill-hover : Theme.glass-pill)
+                                : transparent;
+
+                            animate background {
+                                duration: 160ms;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                            }
+
+                            Text {
+                                width: parent.width;
+                                height: parent.height;
+                                text: "\{preset} min";
+                                color: root.focus-minutes == preset
+                                    ? #FFFFFF
+                                    : (preset-touch.has-hover ? Theme.ink : Theme.ink-2);
+                                font-size: 10.5px;
+                                font-weight: 600;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+
+                                animate color {
+                                    duration: 160ms;
+                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                }
+                            }
+
+                            preset-touch := TouchArea {
+                                mouse-cursor: pointer;
+                                clicked => {
+                                    root.focus-preset(preset);
+                                }
                             }
                         }
                     }
