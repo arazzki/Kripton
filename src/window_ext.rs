@@ -393,10 +393,10 @@ pub fn media_active() -> bool {
     MEDIA_ACTIVE.with(Cell::get)
 }
 
-/// Triggers a non-blank single-frame page transition (`0.15` -> `1.0` after 16 ms)
-/// so Slint registers property changes cleanly without a 20 ms blank flash.
+/// Triggers a page entrance: snap to `0.0` (offset + transparent), then animate to `1.0`
+/// one frame later so the new page slides and fades in fully.
 pub fn trigger_page_transition(app: &AppWindow) {
-    app.set_page_fade(0.15);
+    app.set_page_fade(0.0);
     let weak_fade = app.as_weak();
     Timer::single_shot(Duration::from_millis(16), move || {
         if let Some(app) = weak_fade.upgrade() {

@@ -1,4 +1,4 @@
-import { Theme } from "../theme.slint";
+import { Theme, Motion } from "../theme.slint";
 import { IconWater } from "../icons.slint";
 
 component WaterQuickButton inherits Rectangle {
@@ -27,7 +27,7 @@ component WaterQuickButton inherits Rectangle {
 
         animate x, y, width, height, background, border-color {
             duration: 160ms;
-            easing: ease-out;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
         HorizontalLayout {
@@ -52,7 +52,7 @@ component WaterQuickButton inherits Rectangle {
 
                 animate color {
                     duration: 160ms;
-                    easing: ease-out;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
             }
         }
@@ -86,6 +86,16 @@ export component WaterPage inherits Rectangle {
     private property <[int]> water-presets: [150, 250, 500];
     private property <float> clamped-progress: clamp(root.water-progress, 0.0, 1.0);
 
+    // Staggered page entrance: hero element pops in, then the controls fade up.
+    private property <bool> entered: false;
+    init => {
+        root.entered = true;
+    }
+    private property <float> enter-0: root.entered ? 1.0 : 0.0;
+    private property <float> enter-1: root.entered ? 1.0 : 0.0;
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+
     HorizontalLayout {
         width: parent.width;
         height: parent.height;
@@ -97,6 +107,8 @@ export component WaterPage inherits Rectangle {
 
         // Left: 66x94 frosted glass vessel with crystalline frosted white water
         Rectangle {
+            opacity: clamp(root.enter-0, 0.0, 1.0);
+            transform-scale: 0.78 + 0.22 * root.enter-0;
             width: 70px;
             background: transparent;
 
@@ -121,7 +133,7 @@ export component WaterPage inherits Rectangle {
 
                     animate height {
                         duration: 420ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
 
@@ -140,7 +152,7 @@ export component WaterPage inherits Rectangle {
 
                     animate opacity {
                         duration: 200ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
                     MoveTo { x: 0; y: 4; }
@@ -168,7 +180,7 @@ export component WaterPage inherits Rectangle {
 
                     animate opacity {
                         duration: 200ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
                     MoveTo { x: 0; y: 3; }
@@ -227,6 +239,7 @@ export component WaterPage inherits Rectangle {
 
         // Right: summary + nudge + undo, linear goal bar, 3 quick-add buttons
         Rectangle {
+            opacity: root.enter-1;
             horizontal-stretch: 1;
             background: transparent;
 
@@ -297,7 +310,7 @@ export component WaterPage inherits Rectangle {
 
                         animate background, border-color, opacity {
                             duration: 160ms;
-                            easing: ease-out;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
 
                         Text {
@@ -312,7 +325,7 @@ export component WaterPage inherits Rectangle {
 
                             animate color {
                                 duration: 160ms;
-                                easing: ease-out;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
                         }
 
@@ -373,7 +386,7 @@ export component WaterPage inherits Rectangle {
 
                             animate width {
                                 duration: 380ms;
-                                easing: ease-out;
+                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
                         }
                     }

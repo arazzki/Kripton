@@ -1,6 +1,6 @@
 // Kripton — Transient hardware HUD views (Headphone & Charging/Power).
 
-import { Theme } from "./theme.slint";
+import { Theme, Motion } from "./theme.slint";
 import { IconHeadphones } from "./icons.slint";
 import { BatteryRing, AudioWave } from "./components.slint";
 
@@ -49,8 +49,9 @@ export component HardwareHudView inherits Rectangle {
         width: 268px;
         height: 54px;
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 10px;
         background: transparent;
+        transform-scale: 0.82 + 0.18 * root.hud-alpha;
 
         HorizontalLayout {
             width: parent.width;
@@ -77,7 +78,7 @@ export component HardwareHudView inherits Rectangle {
                     border-color: root.hud-connected ? Theme.glass-rim : Theme.warn-rim;
                     animate background, border-color {
                         duration: 180ms;
-                        easing: ease-out;
+                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
                     IconHeadphones {
@@ -168,8 +169,9 @@ export component HardwareHudView inherits Rectangle {
         width: 256px;
         height: 50px;
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 10px;
         background: transparent;
+        transform-scale: 0.82 + 0.18 * root.hud-alpha;
 
         HorizontalLayout {
             width: parent.width;

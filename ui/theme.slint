@@ -1,4 +1,10 @@
 // Kripton — Monochrome White Transparent Glassmorphism design tokens & shared data models.
+//
+// Motion conventions (Slint has no easing property type, so curves are written literally):
+//   standard  cubic-bezier(0.2, 0.0, 0.0, 1.0)    — hover, colour, opacity, most state changes
+//   spring    cubic-bezier(0.34, 1.56, 0.64, 1.0) — movement with a small overshoot (pills, pops, release)
+//   exit      cubic-bezier(0.4, 0.0, 1.0, 1.0)    — elements leaving
+// Durations come from the `Motion` global below.
 
 export struct ShelfView {
     name: string,
@@ -17,10 +23,19 @@ export struct TodoView {
     completed: bool,
 }
 
+export global Motion {
+    out property <duration> instant: 90ms;
+    out property <duration> fast: 120ms;
+    out property <duration> base: 200ms;
+    out property <duration> emphasized: 340ms;
+    out property <duration> slow: 460ms;
+    out property <duration> stagger: 70ms;
+}
+
 export global Theme {
     // Neutral dark smoked glass surfaces (~73%-84% opacity, zero blue tint)
-    out property <color> glass-top: #131316C4;
-    out property <color> glass-bottom: #09090BD6;
+    out property <color> glass-top: #1A1A1FB0;
+    out property <color> glass-bottom: #08080ACC;
     out property <color> glass-stealth: #0D0D10BA;
 
     // Inner frosted interactive pills & cards
@@ -31,10 +46,21 @@ export global Theme {
     out property <color> glass-card-hover: #FFFFFF14;
 
     // Specular & hairline glass rims
-    out property <color> glass-rim: #FFFFFF2E;
+    out property <color> glass-rim: #FFFFFF3A;
     out property <color> glass-rim-subtle: #FFFFFF18;
     out property <color> glass-specular: #FFFFFF3D;
     out property <color> glass-divider: #FFFFFF16;
+
+    // Layered glass depth: light catching the top edge, shade at the base
+    out property <color> glass-sheen-top: #FFFFFF2A;
+    out property <color> glass-edge-top: #FFFFFF70;
+    out property <color> glass-edge-bottom: #FFFFFF14;
+    out property <color> glass-inner-shade: #00000055;
+    out property <color> glass-glow: #FFFFFF40;
+    out property <color> glass-card-top: #FFFFFF1C;
+    out property <color> glass-card-bottom: #FFFFFF06;
+    out property <color> glass-card-top-hover: #FFFFFF2C;
+    out property <color> glass-card-bottom-hover: #FFFFFF10;
 
     // Monochrome typography hierarchy
     out property <color> ink: #FFFFFF;

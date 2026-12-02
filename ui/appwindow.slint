@@ -2,7 +2,7 @@
 // Monochrome White Transparent Glassmorphism shell integrating continuous
 // concave-ear geometry, geometry-coupled crossfades, compact/HUD views, and 5 feature pages.
 
-import { Theme, ShelfView, TodoView } from "theme.slint";
+import { Theme, Motion, ShelfView, TodoView } from "theme.slint";
 import {
     IconMusic,
     IconFocus,
@@ -190,9 +190,9 @@ export component AppWindow inherits Window {
     private property <float> compact-hud-suppress: root.hud-visible ? 0.0 : 1.0;
     private property <float> expanded-flag-fade: root.expanded ? 1.0 : 0.0;
 
-    animate hud-flag-fade { duration: 140ms; easing: ease-out; }
-    animate compact-hud-suppress { duration: 120ms; easing: ease-out; }
-    animate expanded-flag-fade { duration: 120ms; easing: ease-out; }
+    animate hud-flag-fade { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+    animate compact-hud-suppress { duration: Motion.fast; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+    animate expanded-flag-fade { duration: Motion.fast; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
     private property <float> stealth-alpha:
         clamp(1.0 - (notch.height - 4px) / 8px, 0.0, 1.0)
@@ -235,6 +235,7 @@ export component AppWindow inherits Window {
         viewbox-height: self.height / 1px;
         fill: @linear-gradient(180deg,
             Theme.glass-stealth.mix(Theme.glass-top, root.wake-t) 0%,
+            Theme.glass-stealth.mix(Theme.glass-top.mix(Theme.glass-bottom, 0.5), root.wake-t) 45%,
             Theme.glass-stealth.mix(Theme.glass-bottom, root.wake-t) 100%);
         stroke: transparent;
 
@@ -294,7 +295,9 @@ export component AppWindow inherits Window {
         viewbox-width: self.width / 1px;
         viewbox-height: self.height / 1px;
         fill: transparent;
-        stroke: Theme.glass-rim;
+        stroke: @linear-gradient(180deg,
+            Theme.glass-rim.mix(Theme.glass-edge-top, root.wake-t) 0%,
+            Theme.glass-rim.mix(Theme.glass-edge-bottom, root.expand-t * 0.6) 100%);
         stroke-width: 1px;
         stroke-line-cap: round;
 
@@ -356,8 +359,29 @@ export component AppWindow inherits Window {
             y: 0px;
             width: max(0px, parent.width - 4px);
             height: min(parent.height * 0.35, 30px);
-            background: @linear-gradient(180deg, #FFFFFF12 0%, transparent 100%);
+            background: @linear-gradient(180deg, Theme.glass-sheen-top 0%, transparent 100%);
             opacity: root.wake-t;
+        }
+
+        // Soft central bloom: light pooling inside the glass slab when expanded
+        Rectangle {
+            x: parent.width * 0.18;
+            y: -parent.height * 0.35;
+            width: parent.width * 0.64;
+            height: parent.height * 0.8;
+            border-radius: self.height / 2;
+            background: @radial-gradient(circle, #FFFFFF1E 0%, #FFFFFF0A 45%, transparent 72%);
+            opacity: root.expand-t;
+        }
+
+        // Inner base highlight: thin light line along the bottom edge for thickness
+        Rectangle {
+            x: root.bottom-radius + 6px;
+            y: parent.height - 2px;
+            width: max(0px, parent.width - (root.bottom-radius + 6px) * 2);
+            height: 1px;
+            background: @linear-gradient(90deg, transparent 0%, #FFFFFF30 50%, transparent 100%);
+            opacity: root.expand-t;
         }
 
         // Whole-notch interaction layer for collapsed/HUD modes
@@ -447,13 +471,25 @@ export component AppWindow inherits Window {
         }
 
         // --- Unified Expanded Shell (476 x 172 px) --------------------------
-        if root.expanded || root.expanded-alpha > 0.005: Rectangle {
+        if root.expanded || root.expanded-alpha > 0.005: shell := Rectangle {
             width: 476px;
             height: 172px;
             x: (parent.width - self.width) / 2;
-            y: 0px;
+            y: (1.0 - root.expanded-alpha) * -16px;
             background: transparent;
             opacity: root.expanded-alpha;
+
+            // Staggered entrance flags: header -> stage -> dock.
+            property <bool> shown: false;
+            init => {
+                self.shown = true;
+            }
+            property <float> header-in: self.shown ? 1.0 : 0.0;
+            property <float> stage-in: self.shown ? 1.0 : 0.0;
+            property <float> dock-in: self.shown ? 1.0 : 0.0;
+            animate header-in { duration: Motion.emphasized; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            animate stage-in { duration: Motion.emphasized; delay: Motion.stagger; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            animate dock-in { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
 
             VerticalLayout {
                 width: parent.width;
@@ -495,6 +531,8 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         width: parent.width;
                         height: parent.height;
+                        y: (1.0 - shell.header-in) * -10px;
+                        opacity: shell.header-in;
                         spacing: 6px;
 
                         Rectangle {
@@ -571,6 +609,7 @@ export component AppWindow inherits Window {
                             font-size: 10px;
                             font-weight: 600;
                             vertical-alignment: center;
+                            animate color { duration: Motion.slow; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
                         }
 
                         Text {
@@ -627,9 +666,11 @@ export component AppWindow inherits Window {
                                     : (header-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
                                 opacity: (collapse-touch.has-hover || header-touch.has-hover) ? 1.0 : 0.72;
 
-                                animate background, border-color, opacity {
-                                    duration: 160ms;
-                                    easing: ease-out;
+                                drop-shadow-blur: collapse-touch.has-hover ? 14px : 0px;
+                                drop-shadow-color: collapse-touch.has-hover ? #FFFFFF14 : transparent;
+                                animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
+                                    duration: Motion.base;
+                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
 
                                 IconChevron {
@@ -640,8 +681,8 @@ export component AppWindow inherits Window {
                                     tint: (collapse-touch.has-hover || header-touch.has-hover) ? Theme.ink : Theme.ink-3;
 
                                     animate y {
-                                        duration: 160ms;
-                                        easing: ease-out;
+                                        duration: Motion.emphasized;
+                                        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
                                     }
                                 }
 
@@ -663,17 +704,19 @@ export component AppWindow inherits Window {
                     clip: true;
                     background: transparent;
 
+                    opacity: shell.stage-in;
+
                     Rectangle {
-                        x: (1.0 - root.page-fade) * root.page-direction * 18px;
-                        y: 0px;
+                        x: (1.0 - root.page-fade) * root.page-direction * 32px;
+                        y: (1.0 - shell.stage-in) * 12px;
                         width: parent.width;
                         height: parent.height;
                         opacity: root.page-fade;
                         background: transparent;
 
                         animate opacity, x {
-                            duration: root.page-fade > 0.5 ? 200ms : 0ms;
-                            easing: ease-out;
+                            duration: root.page-fade > 0.5 ? Motion.emphasized : 0ms;
+                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
 
                         if root.active-page == 0: MusicPage {
@@ -805,28 +848,50 @@ export component AppWindow inherits Window {
 
                     dock := Rectangle {
                         x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2;
+                        y: (parent.height - self.height) / 2 + (1.0 - shell.dock-in) * 14px;
+                        opacity: clamp(shell.dock-in, 0.0, 1.0);
                         width: 242px;
                         height: 24px;
                         border-radius: 12px;
-                        background: Theme.glass-card;
+                        background: @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%);
                         border-width: 1px;
                         border-color: Theme.glass-rim-subtle;
 
-                        // Gliding white frosted active highlight pill
+                        // Liquid highlight pill: leading edge travels fast, trailing edge
+                        // follows slower, so the pill stretches toward the target then settles.
+                        property <length> pill-target-left: 3px + root.active-page * 38px;
+                        property <length> pill-target-right: self.pill-target-left + 84px;
+                        property <bool> moving-right: root.page-direction >= 0;
+                        property <length> pill-left: self.pill-target-left;
+                        property <length> pill-right: self.pill-target-right;
+                        animate pill-left {
+                            duration: dock.moving-right ? Motion.slow : Motion.fast;
+                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                        }
+                        animate pill-right {
+                            duration: dock.moving-right ? Motion.fast : Motion.slow;
+                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                        }
+
                         Rectangle {
-                            x: 3px + root.active-page * 38px;
+                            x: dock.pill-left;
                             y: 3px;
-                            width: 84px;
+                            width: max(18px, dock.pill-right - dock.pill-left);
                             height: 18px;
                             border-radius: 9px;
-                            background: Theme.accent-soft;
+                            background: @linear-gradient(180deg, #FFFFFF44 0%, #FFFFFF1A 100%);
                             border-width: 1px;
                             border-color: Theme.accent-rim;
+                            drop-shadow-blur: 14px;
+                            drop-shadow-color: #FFFFFF38;
 
-                            animate x {
-                                duration: 220ms;
-                                easing: ease-out;
+                            // Specular top line on the pill
+                            Rectangle {
+                                x: 7px;
+                                y: 1px;
+                                width: max(0px, parent.width - 14px);
+                                height: 1px;
+                                background: @linear-gradient(90deg, transparent 0%, #FFFFFF55 50%, transparent 100%);
                             }
                         }
 
@@ -849,12 +914,12 @@ export component AppWindow inherits Window {
                                         : (tab-touch.has-hover ? Theme.glass-pill : transparent));
 
                                 animate width {
-                                    duration: 220ms;
-                                    easing: ease-out;
+                                    duration: Motion.emphasized;
+                                    easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
                                 }
                                 animate background {
-                                    duration: 160ms;
-                                    easing: ease-out;
+                                    duration: Motion.base;
+                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
 
                                 HorizontalLayout {
@@ -916,11 +981,21 @@ export component AppWindow inherits Window {
                                     }
 
                                     if root.active-page == page: Text {
+                                        property <bool> shown: false;
+                                        init => {
+                                            self.shown = true;
+                                        }
                                         text: label;
                                         color: Theme.ink;
                                         font-size: 10.5px;
                                         font-weight: 600;
                                         vertical-alignment: center;
+                                        opacity: self.shown ? 1.0 : 0.0;
+                                        animate opacity {
+                                            duration: Motion.base;
+                                            delay: 60ms;
+                                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                        }
                                     }
                                 }
 
