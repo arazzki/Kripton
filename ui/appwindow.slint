@@ -1,5 +1,5 @@
 // Kripton — Native Windows living notch shell.
-// Monochrome White Transparent Glassmorphism shell integrating continuous
+// Liquid Glass shell integrating continuous
 // concave-ear geometry, geometry-coupled crossfades, compact/HUD views, and 5 feature pages.
 
 import { Theme, Motion, ShelfView, TodoView } from "theme.slint";
@@ -11,7 +11,7 @@ import {
     IconTodo,
     IconChevron,
 } from "icons.slint";
-import { BatteryRing, AudioWave, PlasmaOrb } from "components.slint";
+import { BatteryRing, AudioWave, PlasmaOrb, GlassChip, GlassLens, GlassWell, GlassIcon } from "components.slint";
 import { CompactView } from "compact.slint";
 import { HardwareHudView } from "hud.slint";
 import { MusicPage } from "pages/music.slint";
@@ -47,6 +47,9 @@ export component AppWindow inherits Window {
     in property <string> date-text: "";
     in property <string> build-label: "v1.0.0";
     in property <bool> lyrics-enabled: false;
+    // True when a backdrop blur is drawn behind the silhouette (none yet:
+    // DWM backdrops ignore window regions). False selects the dense tint.
+    in property <bool> native-blur: false;
 
     // Lyrics mode
     in property <string> lyrics-line-prev: "";
@@ -57,6 +60,8 @@ export component AppWindow inherits Window {
     in property <float> lyrics-line-fade: 1.0;
     in property <int> lyrics-revision: 0;
     in property <color> lyrics-glow-color: #1E3A8A;
+    // Album colour lifted for contrast on the glass (Rust: media::readable_accent).
+    in property <color> music-accent: #FF8A6B;
 
     // Living mascot
     in property <image> mascot: @image-url("../assets/plasma_core.png");
@@ -180,9 +185,10 @@ export component AppWindow inherits Window {
     // --- Continuous geometry & crossfade derivations ------------------------
     private property <float> wake-t: clamp((notch.height - 4px) / 20px, 0.0, 1.0);
     private property <float> expand-t: clamp((notch.height - 36px) / 96px, 0.0, 1.0);
-    private property <length> ear-radius: 0.5px + 7.5px * root.wake-t + 4px * root.expand-t;
+    // Mirrors `geometry::radii` in src/geometry.rs; keep the two in step.
+    private property <length> ear-radius: 0.5px + 7.5px * root.wake-t + 8px * root.expand-t;
     private property <length> bottom-radius: min(
-        1.8px + 12.2px * root.wake-t + 4px * root.expand-t,
+        2px + 13px * root.wake-t + 15px * root.expand-t,
         max(0.5px, (notch.height - root.ear-radius) * 0.94)
     );
 
@@ -214,7 +220,14 @@ export component AppWindow inherits Window {
         * clamp((notch.width - 320px) / 110px, 0.0, 1.0)
         * clamp((notch.height - 72px) / 76px, 0.0, 1.0);
 
+    private property <color> fill-top: root.native-blur ? Theme.glass-fill-top : Theme.tint-fill-top;
+    private property <color> fill-bottom: root.native-blur ? Theme.glass-fill-bottom : Theme.tint-fill-bottom;
+
+    private property <float> music-bleed: root.active-page == 0 && root.has-album-art ? 1.0 : 0.0;
+    animate music-bleed { duration: Motion.slow; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+
     private property <int> page-count: 5;
+    private property <[string]> page-icons: ["music", "focus", "water", "shelf", "todo"];
     private property <[string]> page-labels: ["Music", "Focus", "Water", "Shelf", "To-do"];
     private property <bool> header-audio-active: root.media-playing
         || root.wave-0 > 0.02
@@ -234,9 +247,9 @@ export component AppWindow inherits Window {
         viewbox-width: self.width / 1px;
         viewbox-height: self.height / 1px;
         fill: @linear-gradient(180deg,
-            Theme.glass-stealth.mix(Theme.glass-top, root.wake-t) 0%,
-            Theme.glass-stealth.mix(Theme.glass-top.mix(Theme.glass-bottom, 0.5), root.wake-t) 45%,
-            Theme.glass-stealth.mix(Theme.glass-bottom, root.wake-t) 100%);
+            // Slint's a.mix(b, f) weights `a` by f: awake -> full glass fill.
+            root.fill-top.mix(Theme.glass-stealth, root.wake-t) 0%,
+            root.fill-bottom.mix(Theme.glass-stealth, root.wake-t) 100%);
         stroke: transparent;
 
         MoveTo { x: (notch.x - root.ear-radius) / 1px; y: 0; }
@@ -295,9 +308,12 @@ export component AppWindow inherits Window {
         viewbox-width: self.width / 1px;
         viewbox-height: self.height / 1px;
         fill: transparent;
+        // Rim light: the notch hangs from the screen edge, so light catches the
+        // sides and, strongest, the bottom.
         stroke: @linear-gradient(180deg,
-            Theme.glass-rim.mix(Theme.glass-edge-top, root.wake-t) 0%,
-            Theme.glass-rim.mix(Theme.glass-edge-bottom, root.expand-t * 0.6) 100%);
+            Theme.rim-side.with-alpha(0.0) 0%,
+            Theme.rim-side.with-alpha(0.12 * root.wake-t) 35%,
+            Theme.rim-bottom.with-alpha(0.26 * root.wake-t) 100%);
         stroke-width: 1px;
         stroke-line-cap: round;
 
@@ -353,35 +369,36 @@ export component AppWindow inherits Window {
         background: transparent;
         clip: true;
 
-        // Subtle top white glass sheen
+        // Specular bloom: light pooling at the top-left of the glass.
         Rectangle {
-            x: 2px;
-            y: 0px;
-            width: max(0px, parent.width - 4px);
-            height: min(parent.height * 0.35, 30px);
-            background: @linear-gradient(180deg, Theme.glass-sheen-top 0%, transparent 100%);
+            width: parent.width * 1.2;
+            height: parent.height * 1.4;
+            x: parent.width * 0.18 - self.width / 2;
+            y: -self.height / 2;
+            background: @radial-gradient(circle, Theme.spec-bloom 0%, transparent 60%);
             opacity: root.wake-t;
         }
 
-        // Soft central bloom: light pooling inside the glass slab when expanded
+        // Inner base glow: light rising from the lit bottom edge.
         Rectangle {
-            x: parent.width * 0.18;
-            y: -parent.height * 0.35;
-            width: parent.width * 0.64;
-            height: parent.height * 0.8;
-            border-radius: self.height / 2;
-            background: @radial-gradient(circle, #FFFFFF1E 0%, #FFFFFF0A 45%, transparent 72%);
+            x: 0px;
+            y: parent.height * 0.72;
+            width: parent.width;
+            height: parent.height * 0.28;
+            background: @linear-gradient(0deg, #FFFFFF12 0%, transparent 100%);
             opacity: root.expand-t;
         }
 
-        // Inner base highlight: thin light line along the bottom edge for thickness
+        // Music: album colour bleeding into the glass behind the content.
         Rectangle {
-            x: root.bottom-radius + 6px;
-            y: parent.height - 2px;
-            width: max(0px, parent.width - (root.bottom-radius + 6px) * 2);
-            height: 1px;
-            background: @linear-gradient(90deg, transparent 0%, #FFFFFF30 50%, transparent 100%);
-            opacity: root.expand-t;
+            x: -40px;
+            y: 20px;
+            width: 260px;
+            height: 200px;
+            background: @radial-gradient(circle, root.lyrics-glow-color.with-alpha(0.55) 0%, transparent 70%);
+            // The fade is animated on the on/off flag only; expanded-alpha already
+            // follows the spring every frame, so the bleed leaves with the shell.
+            opacity: root.music-bleed * root.expanded-alpha;
         }
 
         // Whole-notch interaction layer for collapsed/HUD modes
@@ -413,6 +430,10 @@ export component AppWindow inherits Window {
             focus-remaining: root.focus-remaining;
             clock-text: root.clock-text;
             water-nudge: root.water-nudge;
+            has-album-art: root.has-album-art;
+            album-art: root.album-art;
+            glow-color: root.lyrics-glow-color;
+            accent-color: root.music-accent;
             mascot: root.mascot;
             corona: root.corona;
             aura: root.aura;
@@ -481,8 +502,14 @@ export component AppWindow inherits Window {
 
             // Staggered entrance flags: header -> stage -> dock.
             property <bool> shown: false;
-            init => {
-                self.shown = true;
+            // Next tick, not init: init-time changes skip the animation.
+            shell-entrance := Timer {
+                interval: 1ms;
+                running: true;
+                triggered => {
+                    self.running = false;
+                    shell.shown = true;
+                }
             }
             property <float> header-in: self.shown ? 1.0 : 0.0;
             property <float> stage-in: self.shown ? 1.0 : 0.0;
@@ -533,7 +560,7 @@ export component AppWindow inherits Window {
                         height: parent.height;
                         y: (1.0 - shell.header-in) * -10px;
                         opacity: shell.header-in;
-                        spacing: 6px;
+                        spacing: 7px;
 
                         Rectangle {
                             width: 16px;
@@ -561,16 +588,16 @@ export component AppWindow inherits Window {
                         Text {
                             text: root.page-title;
                             color: Theme.ink;
-                            font-size: 12.5px;
+                            font-size: 13px;
                             font-weight: 600;
+                            letter-spacing: -0.2px;
                             vertical-alignment: center;
                         }
 
                         if root.date-text != "": Text {
                             text: root.date-text;
-                            color: Theme.ink-3;
-                            font-size: 10px;
-                            font-weight: 500;
+                            color: Theme.ink-secondary;
+                            font-size: 10.5px;
                             vertical-alignment: center;
                         }
 
@@ -604,9 +631,9 @@ export component AppWindow inherits Window {
                         if root.battery-present: Text {
                             text: "\{Math.round(root.battery-percent)}%";
                             color: root.battery-charging
-                                ? Theme.success
-                                : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink-3);
-                            font-size: 10px;
+                                ? Theme.accent-power
+                                : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink-secondary);
+                            font-size: 10.5px;
                             font-weight: 600;
                             vertical-alignment: center;
                             animate color { duration: Motion.slow; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
@@ -615,83 +642,33 @@ export component AppWindow inherits Window {
                         Text {
                             text: root.clock-text;
                             color: Theme.ink;
-                            font-size: 11.5px;
+                            font-size: 12px;
                             font-weight: 600;
                             vertical-alignment: center;
                         }
 
-                        Rectangle {
-                            width: header-wave.width;
-                            height: parent.height;
-                            background: transparent;
-
-                            header-wave := AudioWave {
-                                x: 0px;
-                                y: (parent.height - self.height) / 2;
-                                wave-0: root.wave-0;
-                                wave-1: root.wave-1;
-                                wave-2: root.wave-2;
-                                wave-3: root.wave-3;
-                                wave-4: root.wave-4;
-                                bar-width: 2px;
-                                bar-gap: 1.5px;
-                                max-height: 10px;
-                                min-height: 2.5px;
-                                bar-color: root.header-audio-active ? Theme.accent : Theme.ink-dim;
-                                active: root.header-audio-active;
-                                inactive-opacity: 0.72;
-                            }
-                        }
-
-                        // Hover-animated Collapse button (20 x 20 px)
+                        // Collapse: glass chip with a chevron that lifts on hover.
                         Rectangle {
                             width: 20px;
                             height: parent.height;
                             background: transparent;
 
-                            Rectangle {
+                            collapse := GlassChip {
                                 width: 20px;
                                 height: 20px;
-                                x: 0px;
                                 y: (parent.height - self.height) / 2;
-                                border-radius: 10px;
-                                background: collapse-touch.pressed
-                                    ? Theme.glass-pill-press
-                                    : (collapse-touch.has-hover
-                                        ? Theme.glass-pill-hover
-                                        : (header-touch.has-hover ? Theme.glass-pill : Theme.glass-card));
-                                border-width: 1px;
-                                border-color: collapse-touch.has-hover
-                                    ? Theme.glass-specular
-                                    : (header-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
-                                opacity: (collapse-touch.has-hover || header-touch.has-hover) ? 1.0 : 0.72;
-
-                                drop-shadow-blur: collapse-touch.has-hover ? 14px : 0px;
-                                drop-shadow-color: collapse-touch.has-hover ? #FFFFFF14 : transparent;
-                                animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
-                                    duration: Motion.base;
-                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                clicked => {
+                                    root.toggle-expand();
                                 }
+                            }
 
-                                IconChevron {
-                                    width: 8px;
-                                    height: 5px;
-                                    x: (parent.width - self.width) / 2;
-                                    y: (parent.height - self.height) / 2 - (collapse-touch.has-hover ? 1px : 0px);
-                                    tint: (collapse-touch.has-hover || header-touch.has-hover) ? Theme.ink : Theme.ink-3;
-
-                                    animate y {
-                                        duration: Motion.emphasized;
-                                        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
-                                    }
-                                }
-
-                                collapse-touch := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => {
-                                        root.toggle-expand();
-                                    }
-                                }
+                            IconChevron {
+                                width: 8px;
+                                height: 5px;
+                                x: (parent.width - self.width) / 2;
+                                y: (parent.height - self.height) / 2 - (collapse.has-hover ? 1px : 0px);
+                                tint: Theme.ink;
+                                animate y { duration: Motion.emphasized; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
                             }
                         }
                     }
@@ -744,6 +721,7 @@ export component AppWindow inherits Window {
                             lyrics-line-next: root.lyrics-line-next;
                             lyrics-revision: root.lyrics-revision;
                             lyrics-glow-color: root.lyrics-glow-color;
+                            music-accent: root.music-accent;
                             wave-0: root.wave-0;
                             wave-1: root.wave-1;
                             wave-2: root.wave-2;
@@ -827,9 +805,9 @@ export component AppWindow inherits Window {
                     }
                 }
 
-                // --- Bottom Integrated Expanding Tab Dock (24px height) -----
+                // --- Lens dock (26px) -------------------------------------------
                 Rectangle {
-                    height: 24px;
+                    height: 26px;
                     background: transparent;
 
                     TouchArea {
@@ -846,163 +824,50 @@ export component AppWindow inherits Window {
                         }
                     }
 
-                    dock := Rectangle {
+                    GlassWell {
+                        // 4 icon tabs x 30 + 1 open tab x 78 + gaps + inset.
+                        width: 210px;
+                        height: 26px;
                         x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2 + (1.0 - shell.dock-in) * 14px;
+                        y: (1.0 - shell.dock-in) * 14px;
                         opacity: clamp(shell.dock-in, 0.0, 1.0);
-                        width: 242px;
-                        height: 24px;
-                        border-radius: 12px;
-                        background: @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%);
-                        border-width: 1px;
-                        border-color: Theme.glass-rim-subtle;
-
-                        // Liquid highlight pill: leading edge travels fast, trailing edge
-                        // follows slower, so the pill stretches toward the target then settles.
-                        property <length> pill-target-left: 3px + root.active-page * 38px;
-                        property <length> pill-target-right: self.pill-target-left + 84px;
-                        property <bool> moving-right: root.page-direction >= 0;
-                        property <length> pill-left: self.pill-target-left;
-                        property <length> pill-right: self.pill-target-right;
-                        animate pill-left {
-                            duration: dock.moving-right ? Motion.slow : Motion.fast;
-                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
-                        }
-                        animate pill-right {
-                            duration: dock.moving-right ? Motion.fast : Motion.slow;
-                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
-                        }
-
-                        Rectangle {
-                            x: dock.pill-left;
-                            y: 3px;
-                            width: max(18px, dock.pill-right - dock.pill-left);
-                            height: 18px;
-                            border-radius: 9px;
-                            background: @linear-gradient(180deg, #FFFFFF44 0%, #FFFFFF1A 100%);
-                            border-width: 1px;
-                            border-color: Theme.accent-rim;
-                            drop-shadow-blur: 14px;
-                            drop-shadow-color: #FFFFFF38;
-
-                            // Specular top line on the pill
-                            Rectangle {
-                                x: 7px;
-                                y: 1px;
-                                width: max(0px, parent.width - 14px);
-                                height: 1px;
-                                background: @linear-gradient(90deg, transparent 0%, #FFFFFF55 50%, transparent 100%);
-                            }
-                        }
 
                         HorizontalLayout {
-                            x: 3px;
-                            y: 3px;
-                            width: parent.width - 6px;
-                            height: 18px;
+                            x: 2px;
+                            y: 2px;
+                            width: parent.width - 4px;
+                            height: 22px;
                             spacing: 2px;
 
-                            for label[page] in root.page-labels: Rectangle {
-                                width: root.active-page == page ? 84px : 36px;
-                                height: 18px;
-                                border-radius: 9px;
-                                clip: true;
-                                background: root.active-page == page
-                                    ? (tab-touch.pressed ? Theme.accent.with-alpha(0.14) : transparent)
-                                    : (tab-touch.pressed
-                                        ? Theme.glass-pill-press
-                                        : (tab-touch.has-hover ? Theme.glass-pill : transparent));
-
-                                animate width {
-                                    duration: Motion.emphasized;
-                                    easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                            for label[page] in root.page-labels: tab := GlassLens {
+                                selected: root.active-page == page;
+                                width: root.active-page == page ? 78px : 30px;
+                                height: 22px;
+                                clicked => {
+                                    root.page-selected(page);
                                 }
-                                animate background {
-                                    duration: Motion.base;
-                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
-                                }
+                                animate width { duration: Motion.emphasized; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
 
                                 HorizontalLayout {
-                                    width: parent.width;
-                                    height: parent.height;
                                     alignment: center;
-                                    spacing: root.active-page == page ? 4px : 0px;
+                                    spacing: root.active-page == page ? 5px : 0px;
 
-                                    Rectangle {
+                                    GlassIcon {
+                                        kind: root.page-icons[page];
                                         width: 12px;
-                                        height: parent.height;
-                                        background: transparent;
-
-                                        if page == 0: IconMusic {
-                                            width: 12px;
-                                            height: 12px;
-                                            x: (parent.width - self.width) / 2;
-                                            y: (parent.height - self.height) / 2;
-                                            tint: root.active-page == page
-                                                ? Theme.ink
-                                                : (tab-touch.has-hover ? Theme.ink : Theme.ink-3);
-                                        }
-                                        if page == 1: IconFocus {
-                                            width: 12px;
-                                            height: 12px;
-                                            x: (parent.width - self.width) / 2;
-                                            y: (parent.height - self.height) / 2;
-                                            tint: root.active-page == page
-                                                ? Theme.ink
-                                                : (tab-touch.has-hover ? Theme.ink : Theme.ink-3);
-                                        }
-                                        if page == 2: IconWater {
-                                            width: 12px;
-                                            height: 12px;
-                                            x: (parent.width - self.width) / 2;
-                                            y: (parent.height - self.height) / 2;
-                                            tint: root.active-page == page
-                                                ? Theme.ink
-                                                : (tab-touch.has-hover ? Theme.ink : Theme.ink-3);
-                                        }
-                                        if page == 3: IconShelf {
-                                            width: 12px;
-                                            height: 12px;
-                                            x: (parent.width - self.width) / 2;
-                                            y: (parent.height - self.height) / 2;
-                                            tint: root.active-page == page
-                                                ? Theme.ink
-                                                : (tab-touch.has-hover ? Theme.ink : Theme.ink-3);
-                                        }
-                                        if page == 4: IconTodo {
-                                            width: 12px;
-                                            height: 12px;
-                                            x: (parent.width - self.width) / 2;
-                                            y: (parent.height - self.height) / 2;
-                                            tint: root.active-page == page
-                                                ? Theme.ink
-                                                : (tab-touch.has-hover ? Theme.ink : Theme.ink-3);
-                                        }
+                                        height: 12px;
+                                        y: (parent.height - self.height) / 2;
+                                        tint: root.active-page == page || tab.has-hover ? Theme.ink : Theme.ink-secondary;
                                     }
 
+                                    // Label fades in as the lens widens (30px -> 78px).
                                     if root.active-page == page: Text {
-                                        property <bool> shown: false;
-                                        init => {
-                                            self.shown = true;
-                                        }
                                         text: label;
                                         color: Theme.ink;
-                                        font-size: 10.5px;
+                                        font-size: 11px;
                                         font-weight: 600;
                                         vertical-alignment: center;
-                                        opacity: self.shown ? 1.0 : 0.0;
-                                        animate opacity {
-                                            duration: Motion.base;
-                                            delay: 60ms;
-                                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
-                                        }
-                                    }
-                                }
-
-                                tab-touch := TouchArea {
-                                    mouse-cursor: pointer;
-                                    clicked => {
-                                        root.page-selected(page);
+                                        opacity: clamp((tab.width - 56px) / 20px, 0.0, 1.0);
                                     }
                                 }
                             }

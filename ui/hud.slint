@@ -38,7 +38,7 @@ export component HardwareHudView inherits Rectangle {
     private property <float> pulse-norm: clamp((root.orb-glow - 0.34) / 0.28, 0.0, 1.0);
     private property <bool> power-active: root.hud-charging || root.battery-charging || (root.battery-on-ac && root.battery-full);
     private property <color> power-tint: root.power-active
-        ? Theme.success
+        ? Theme.accent-power
         : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink);
 
     background: transparent;
@@ -73,9 +73,18 @@ export component HardwareHudView inherits Rectangle {
                     x: 0px;
                     y: (parent.height - self.height) / 2;
                     border-radius: 17px;
-                    background: root.hud-connected ? Theme.glass-pill : Theme.warn-soft;
+                    background: root.hud-connected ? Theme.chip : Theme.warn-soft;
                     border-width: 1px;
-                    border-color: root.hud-connected ? Theme.glass-rim : Theme.warn-rim;
+                    border-color: root.hud-connected ? Theme.chip-border : Theme.warn-rim;
+
+                    // Lit top edge
+                    Rectangle {
+                        x: 10px;
+                        y: 1px;
+                        width: 14px;
+                        height: 1px;
+                        background: Theme.chip-highlight;
+                    }
                     animate background, border-color {
                         duration: 180ms;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
@@ -122,7 +131,7 @@ export component HardwareHudView inherits Rectangle {
                             x: 0px;
                             y: (parent.height - self.height) / 2;
                             border-radius: 3px;
-                            background: root.hud-connected ? Theme.success : Theme.warn;
+                            background: root.hud-connected ? Theme.accent-power : Theme.warn;
                             opacity: 0.72 + 0.28 * root.pulse-norm;
                         }
                     }
@@ -130,7 +139,7 @@ export component HardwareHudView inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.hud-status;
-                        color: root.hud-connected ? Theme.ink-2 : Theme.warn;
+                        color: root.hud-connected ? Theme.ink-secondary : Theme.warn;
                         font-size: 10.5px;
                         font-weight: 500;
                         vertical-alignment: center;
@@ -172,6 +181,16 @@ export component HardwareHudView inherits Rectangle {
         y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 10px;
         background: transparent;
         transform-scale: 0.82 + 0.18 * root.hud-alpha;
+
+        // Semantic green bleeding in from the left while power is active.
+        Rectangle {
+            x: -10px;
+            y: -10px;
+            width: 90px;
+            height: 80px;
+            background: @radial-gradient(circle, Theme.accent-power.with-alpha(0.35) 0%, transparent 70%);
+            opacity: root.power-active ? 1.0 : 0.0;
+        }
 
         HorizontalLayout {
             width: parent.width;
@@ -224,8 +243,8 @@ export component HardwareHudView inherits Rectangle {
                     min-width: 0px;
                     text: root.hud-status;
                     color: root.power-active
-                        ? Theme.success
-                        : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink-3);
+                        ? Theme.accent-power
+                        : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink-secondary);
                     font-size: 10.5px;
                     font-weight: 500;
                     overflow: TextOverflow.elide;

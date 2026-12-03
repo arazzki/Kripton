@@ -17,7 +17,7 @@
 
 ---
 
-Terinspirasi oleh **Nusa**, **Kripton** menyulap area tengah atas layar Windows menjadi *living notch* interaktif berbasis fisika pegas dan *monochrome white transparent glassmorphism* — tanpa Electron, WebView2, atau proses latar belakang berat.
+Terinspirasi oleh **Nusa**, **Kripton** menyulap area tengah atas layar Windows menjadi *living notch* interaktif berbasis fisika pegas dengan tampilan kaca ala Apple *Liquid Glass* — tanpa Electron, WebView2, atau proses latar belakang berat.
 
 ---
 
@@ -37,7 +37,7 @@ Terinspirasi oleh **Nusa**, **Kripton** menyulap area tengah atas layar Windows 
 
 ## Tampilan & Dimensi
 
-Kripton memakai tampilan **Monochrome White Transparent Glassmorphism**: bodi kaca gelap transparan netral dengan tombol, tab aktif, *progress bar*, dan *audio wave* bernuansa putih *frosted glass*. Seluruh area di luar kapsul *notch* bersifat tembus pandang dan tembus klik (*click-through*), sehingga tab browser di kiri dan kanan tetap bisa diklik normal.
+Kripton memakai tampilan **Liquid Glass** ala Apple: bodi kaca gelap pekat dengan cahaya di tepi bawah dan samping, kontrol berupa kapsul kaca mengambang, tombol utama berupa kapsul putih solid, tab dock aktif berupa "lensa" kaca, serta satu aksen warna tipis per fitur (Music mengikuti warna album art, Focus ungu, Water biru, To-do kuning, daya hijau). Blur latar asli belum dipakai: *backdrop* DWM Windows tidak bisa dipotong mengikuti bentuk *notch*, jadi material saat ini adalah *tint* pekat (flag `native-blur` di Slint disiapkan untuk sumber blur di masa depan). Seluruh area di luar kapsul *notch* bersifat tembus pandang dan tembus klik (*click-through*), sehingga tab browser di kiri dan kanan tetap bisa diklik normal.
 
 **Alur transisi (*Smart Adaptive*):**
 - **Idle** (tanpa musik & timer) → menyusut menjadi garis tipis **Stealth** (`128 × 4 px`).
@@ -133,10 +133,10 @@ src/
 └── autostart.rs      # manajemen HKCU Run key
 
 ui/
-├── appwindow.slint   # siluet notch kontinu, crossfade, header, dan expanding tab dock
-├── theme.slint       # token Monochrome White Transparent Glassmorphism
+├── appwindow.slint   # siluet notch kontinu, crossfade, header, dan dock lensa
+├── theme.slint       # token Liquid Glass & durasi animasi (Motion)
 ├── icons.slint       # kumpulan ikon vektor
-├── components.slint  # GlassPillButton, GlassIconButton, BatteryRing, AudioWave, PlasmaOrb
+├── components.slint  # GlassIcon, GlassChip, GlassLens, GlassWell, BatteryRing, AudioWave, PlasmaOrb
 ├── compact.slint     # tampilan Stealth filament & Compact/Closed Pill 3-slot
 ├── hud.slint         # Hardware HUD (Headphone & Charging)
 └── pages/            # music.slint, focus.slint, water.slint, shelf.slint, todo.slint

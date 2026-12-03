@@ -1536,6 +1536,7 @@ fn poll_media(app: &AppWindow, runtime: &mut Runtime, now: Instant) {
         runtime.track_generation = snapshot.generation;
         app.set_has_album_art(false);
         app.set_lyrics_glow_color(slint::Color::from_argb_u8(255, 30, 58, 138));
+        app.set_music_accent(slint::Color::from_argb_u8(255, 255, 138, 107));
         runtime.seek_grace_until = None;
         runtime.last_synced_line = None;
     }
@@ -1549,6 +1550,8 @@ fn poll_media(app: &AppWindow, runtime: &mut Runtime, now: Instant) {
                 app.set_has_album_art(true);
                 let (r, g, b) = art.dominant_color;
                 app.set_lyrics_glow_color(slint::Color::from_argb_u8(255, r, g, b));
+                let (ar, ag, ab) = media::readable_accent(art.dominant_color);
+                app.set_music_accent(slint::Color::from_argb_u8(255, ar, ag, ab));
             }
         }
     }
