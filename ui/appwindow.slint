@@ -60,6 +60,8 @@ export component AppWindow inherits Window {
     in property <float> lyrics-line-fade: 1.0;
     in property <int> lyrics-revision: 0;
     in property <color> lyrics-glow-color: #1E3A8A;
+    // Album colour lifted for contrast on the glass (Rust: media::readable_accent).
+    in property <color> music-accent: #FF8A6B;
 
     // Living mascot
     in property <image> mascot: @image-url("../assets/plasma_core.png");
@@ -427,6 +429,7 @@ export component AppWindow inherits Window {
             has-album-art: root.has-album-art;
             album-art: root.album-art;
             glow-color: root.lyrics-glow-color;
+            accent-color: root.music-accent;
             mascot: root.mascot;
             corona: root.corona;
             aura: root.aura;
@@ -708,6 +711,7 @@ export component AppWindow inherits Window {
                             lyrics-line-next: root.lyrics-line-next;
                             lyrics-revision: root.lyrics-revision;
                             lyrics-glow-color: root.lyrics-glow-color;
+                            music-accent: root.music-accent;
                             wave-0: root.wave-0;
                             wave-1: root.wave-1;
                             wave-2: root.wave-2;

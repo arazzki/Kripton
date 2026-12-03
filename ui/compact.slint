@@ -19,6 +19,7 @@ export component CompactView inherits Rectangle {
     in property <bool> has-album-art: false;
     in property <image> album-art;
     in property <color> glow-color: Theme.accent-music;
+    in property <color> accent-color: Theme.accent-music;
 
     // Living mascot properties
     in property <image> mascot: @image-url("../assets/plasma_core.png");
@@ -57,7 +58,7 @@ export component CompactView inherits Rectangle {
         || root.wave-3 > 0.02
         || root.wave-4 > 0.02;
     private property <bool> show-art: root.media-playing && root.has-album-art;
-    private property <color> wave-accent: root.has-album-art ? root.glow-color.brighter(0.5) : Theme.accent-music;
+    private property <color> wave-accent: root.accent-color;
     private property <float> breath-norm: clamp((root.orb-glow - 0.34) / 0.28, 0.0, 1.0);
 
     width: root.notch-width;

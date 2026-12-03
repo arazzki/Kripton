@@ -348,6 +348,7 @@ export component MusicPage inherits Rectangle {
     in property <string> lyrics-line-next: "";
     in property <int> lyrics-revision: 0;
     in property <color> lyrics-glow-color: #1E3A8A;
+    in property <color> music-accent: Theme.accent-music;
     in property <float> wave-0: 0.0;
     in property <float> wave-1: 0.0;
     in property <float> wave-2: 0.0;
@@ -368,7 +369,7 @@ export component MusicPage inherits Rectangle {
     background: transparent;
 
     // Album colour when art is present, else the music accent.
-    private property <color> accent: root.has-album-art ? root.lyrics-glow-color.brighter(0.5) : Theme.accent-music;
+    private property <color> accent: root.music-accent;
 
     // One-frame snap + smooth vertical glide when lyrics-revision increments
     private property <bool> lyrics-entering: false;
