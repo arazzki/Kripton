@@ -1,7 +1,9 @@
-//! Notch silhouette geometry shared by the Slint renderer and the native
-//! backdrop region. Slint mirrors `radii` in `ui/appwindow.slint`.
+//! Notch silhouette geometry. `radii` is the single source of the corner
+//! formula that `ui/appwindow.slint` mirrors; `outline` is kept for a future
+//! blur source that must be clipped to the silhouette (native DWM backdrops
+//! cannot be: see docs/superpowers/plans/2026-12-04-liquid-glass-redesign.md).
 
-// Consumed by `backdrop` (Task 2); remove this allow once it is wired in.
+// Not called from the app yet: the Slint side carries the same formula.
 #![allow(dead_code)]
 
 use std::f32::consts::FRAC_PI_2;

@@ -159,3 +159,7 @@
 - [ ] **Step 3: Full check:** `cargo fmt --all -- --check`, `cargo clippy --all-targets -- -D warnings`, `cargo test` → all pass.
 - [ ] **Step 4: Manual matrix:** scale 100% and 150%; transparency effects on and off (Settings › Personalization › Colors); `KRIPTON_BACKDROP=off`; bright and dark wallpaper; quick hover in/out during the spring; every page, compact (idle/playing/focus), both HUDs. Each Review Focus item must hold.
 - [ ] **Step 5: Commit** `chore(ui): remove legacy glass components and document liquid glass`.
+
+## Outcome of Task 2 (2026-12-04)
+
+NO-GO. On Windows 11 (build 26300, 150% scale) neither `SetWindowCompositionAttribute` acrylic (renders black on the OpenGL window) nor `DWMWA_SYSTEMBACKDROP_TYPE` (real blur, but over the whole window rectangle; also grey on a never-active window) can be clipped by `SetWindowRgn`. User decision: continue Tasks 3–7 with the dense tint; `native-blur` stays `false`. A capture-and-blur source may be tried later as a separate piece of work.

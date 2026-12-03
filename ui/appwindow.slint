@@ -47,6 +47,9 @@ export component AppWindow inherits Window {
     in property <string> date-text: "";
     in property <string> build-label: "v1.0.0";
     in property <bool> lyrics-enabled: false;
+    // True when a backdrop blur is drawn behind the silhouette (none yet:
+    // DWM backdrops ignore window regions). False selects the dense tint.
+    in property <bool> native-blur: false;
 
     // Lyrics mode
     in property <string> lyrics-line-prev: "";
