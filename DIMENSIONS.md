@@ -35,3 +35,20 @@ Ketika pulau dalam kondisi aktif (*awake*, yaitu `notch_height > 10 px`), sistem
 - **Sisi Bawah:** `Y + Height + 12 px`
 
 > **Fungsi Buffer 12px:** Memberikan ruang toleransi agar pulau tidak langsung menutup mendadak jika kursor mouse pengguna bergeser keluar sedikit secara tidak sengaja saat ingin mengklik tombol.
+
+---
+
+## 🔵 Radius Sudut Siluet
+
+Satu rumus dipakai bersama oleh `src/geometry.rs::radii` dan `ui/appwindow.slint` (keduanya harus selalu sama):
+
+- `wake = clamp((h - 4) / 20, 0, 1)`, `expand = clamp((h - 36) / 96, 0, 1)`
+- **Telinga (ear, cekung):** `0.5 + 7.5·wake + 8·expand`
+- **Sudut bawah (cembung):** `min(2 + 13·wake + 15·expand, max(0.5, (h - ear) · 0.94))`
+
+| Mode | Tinggi `h` | Telinga | Sudut bawah |
+| :--- | :---: | :---: | :---: |
+| Stealth | `4 px` | `0.5 px` | `2 px` |
+| Compact | `28 px` | `8 px` | `15 px` |
+| Expanded | `172 px` | `16 px` | `30 px` |
+
