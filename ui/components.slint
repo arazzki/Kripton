@@ -681,3 +681,357 @@ export component PlasmaOrb inherits Rectangle {
         image-fit: contain;
     }
 }
+
+// --- Liquid Glass primitives ------------------------------------------------
+
+// Icon by name, tinted; shared by the glass buttons.
+export component GlassIcon inherits Rectangle {
+    in property <string> kind: "";
+    in property <color> tint: Theme.ink;
+    background: transparent;
+
+    if root.kind == "music": IconMusic {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "focus": IconFocus {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "water": IconWater {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "shelf": IconShelf {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "todo": IconTodo {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "prev": IconPrev {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "play": IconPlay {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "pause": IconPause {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "next": IconNext {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "lyrics": IconLyrics {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "link": IconLink {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "chevron": IconChevron {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "close": IconClose {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "check": IconCheck {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "plus": IconPlus {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "minus": IconMinus {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "headphones": IconHeadphones {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+    if root.kind == "bolt": IconBolt {
+        width: parent.width;
+        height: parent.height;
+        tint: root.tint;
+    }
+}
+
+// Floating glass capsule: translucent fill, hairline rim, lit top edge.
+export component GlassChip inherits Rectangle {
+    in property <string> text: "";
+    in property <string> icon-kind: "";
+    in property <bool> enabled: true;
+    in property <bool> danger-hover: false;
+    in property <length> font-size: 11.5px;
+    in property <length> icon-size: 12px;
+    in property <length> horizontal-padding: root.text == "" ? 0px : 12px;
+
+    out property <bool> has-hover: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
+
+    callback clicked();
+
+    private property <bool> danger: root.danger-hover && root.enabled && touch.has-hover;
+
+    min-width: root.height;
+    preferred-width: max(root.height, content.preferred-width);
+    preferred-height: 28px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    background: root.danger
+        ? Theme.danger-soft
+        : (touch.pressed && root.enabled ? Theme.chip-press : (touch.has-hover && root.enabled ? Theme.chip-hover : Theme.chip));
+    border-color: root.danger ? Theme.danger-rim : (touch.has-hover && root.enabled ? Theme.lens-border : Theme.chip-border);
+
+    // Lit top edge of the capsule.
+    Rectangle {
+        x: root.height * 0.4;
+        y: 1px;
+        width: max(0px, parent.width - self.x * 2);
+        height: 1px;
+        background: Theme.chip-highlight;
+    }
+
+    animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
+        duration: Motion.base;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    }
+
+    inner := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: touch.pressed && root.enabled ? 0.92 : 1.0;
+        animate transform-scale {
+            duration: touch.pressed ? Motion.instant : Motion.emphasized;
+            easing: touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
+        }
+
+        content := HorizontalLayout {
+            padding-left: root.horizontal-padding;
+            padding-right: root.horizontal-padding;
+            spacing: 5px;
+            alignment: center;
+
+            if root.icon-kind != "": GlassIcon {
+                kind: root.icon-kind;
+                width: root.icon-size;
+                height: root.icon-size;
+                y: (parent.height - self.height) / 2;
+                tint: root.danger ? Theme.danger : Theme.ink;
+            }
+
+            if root.text != "": Text {
+                text: root.text;
+                color: root.danger ? Theme.danger : Theme.ink;
+                font-size: root.font-size;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Primary action: solid white capsule with dark ink and a soft glow.
+export component GlassPrimary inherits Rectangle {
+    in property <string> text: "";
+    in property <string> icon-kind: "";
+    in property <bool> enabled: true;
+    in property <bool> danger-hover: false;
+    in property <length> font-size: 11.5px;
+    in property <length> icon-size: 12px;
+    in property <length> horizontal-padding: root.text == "" ? 0px : 12px;
+
+    out property <bool> has-hover: touch.has-hover;
+    out property <bool> pressed: touch.pressed;
+
+    callback clicked();
+
+    private property <bool> danger: root.danger-hover && root.enabled && touch.has-hover;
+
+    min-width: root.height;
+    preferred-width: max(root.height, content.preferred-width);
+    preferred-height: 28px;
+    horizontal-stretch: 0;
+    vertical-stretch: 0;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    opacity: root.enabled ? 1.0 : 0.45;
+    background: root.danger
+        ? Theme.danger-soft
+        : (touch.pressed && root.enabled ? #FFFFFFD9 : (touch.has-hover && root.enabled ? #FFFFFF : Theme.primary));
+    border-color: root.danger ? Theme.danger-rim : #FFFFFF99;
+
+    drop-shadow-blur: root.enabled ? (touch.has-hover ? 22px : 16px) : 0px;
+    drop-shadow-color: root.enabled ? Theme.primary-glow : transparent;
+
+    animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
+        duration: Motion.base;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    }
+
+    inner := Rectangle {
+        width: parent.width;
+        height: parent.height;
+        background: transparent;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: touch.pressed && root.enabled ? 0.92 : 1.0;
+        animate transform-scale {
+            duration: touch.pressed ? Motion.instant : Motion.emphasized;
+            easing: touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
+        }
+
+        content := HorizontalLayout {
+            padding-left: root.horizontal-padding;
+            padding-right: root.horizontal-padding;
+            spacing: 5px;
+            alignment: center;
+
+            if root.icon-kind != "": GlassIcon {
+                kind: root.icon-kind;
+                width: root.icon-size;
+                height: root.icon-size;
+                y: (parent.height - self.height) / 2;
+                tint: root.danger ? Theme.danger : Theme.on-primary;
+            }
+
+            if root.text != "": Text {
+                text: root.text;
+                color: root.danger ? Theme.danger : Theme.on-primary;
+                font-size: root.font-size;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Selectable cell (dock tab, segmented option): a raised glass lens when
+// selected, a faint wash on hover otherwise.
+export component GlassLens inherits Rectangle {
+    in property <bool> selected: false;
+    out property <bool> has-hover: touch.has-hover;
+    callback clicked();
+
+    border-radius: self.height / 2;
+    border-width: 1px;
+    background: root.selected ? Theme.lens : (touch.has-hover ? Theme.lens-hover : transparent);
+    border-color: root.selected ? Theme.lens-border : transparent;
+    drop-shadow-blur: root.selected ? 10px : 0px;
+    drop-shadow-color: root.selected ? #00000047 : transparent;
+    transform-origin: { x: self.width / 2, y: self.height / 2 };
+    transform-scale: touch.pressed ? 0.94 : 1.0;
+
+    animate background, border-color, drop-shadow-blur, drop-shadow-color {
+        duration: Motion.emphasized;
+        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+    }
+    animate transform-scale {
+        duration: touch.pressed ? Motion.instant : Motion.emphasized;
+        easing: touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
+    }
+
+    Rectangle {
+        x: root.height * 0.4;
+        y: 1px;
+        width: max(0px, parent.width - self.x * 2);
+        height: 1px;
+        background: Theme.lens-highlight;
+        opacity: root.selected ? 1.0 : 0.0;
+        animate opacity { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+    }
+
+    @children
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// Recessed well for tracks, segmented controls and inputs.
+export component GlassWell inherits Rectangle {
+    in property <length> radius: self.height / 2;
+    border-radius: root.radius;
+    border-width: 1px;
+    background: Theme.well;
+    border-color: Theme.well-border;
+
+    @children
+}
+
+// Progress track: a well with a glowing filled bar.
+export component GlassTrack inherits Rectangle {
+    in property <float> fraction: 0.0;
+    in property <color> fill: Theme.ink;
+    in property <color> glow: transparent;
+    in property <bool> animated: true;
+
+    border-radius: self.height / 2;
+    border-width: 1px;
+    background: Theme.well;
+    border-color: Theme.well-border;
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        height: parent.height;
+        width: clamp(root.fraction, 0.0, 1.0) <= 0.0 ? 0px : max(parent.height, parent.width * clamp(root.fraction, 0.0, 1.0));
+        border-radius: self.height / 2;
+        background: root.fill;
+        drop-shadow-blur: 8px;
+        drop-shadow-color: root.glow;
+        animate width {
+            duration: root.animated ? Motion.emphasized : 0ms;
+            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+        }
+    }
+}
