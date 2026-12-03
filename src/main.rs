@@ -2,6 +2,7 @@
 
 mod autostart;
 mod focus;
+mod geometry;
 mod headphone;
 mod hud;
 mod living;
