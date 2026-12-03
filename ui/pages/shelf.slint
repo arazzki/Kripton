@@ -23,10 +23,10 @@ component ShelfNavArrow inherits Rectangle {
         y: (parent.height - self.height) / 2;
         border-radius: 10px;
         background: root.enabled
-            ? (nav-touch.pressed ? Theme.glass-pill-press : (nav-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
-            : Theme.glass-card;
+            ? (nav-touch.pressed ? Theme.chip-press : (nav-touch.has-hover ? Theme.chip-hover : Theme.chip))
+            : Theme.chip;
         border-width: 1px;
-        border-color: (root.enabled && nav-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+        border-color: (root.enabled && nav-touch.has-hover) ? Theme.lens-border : Theme.chip-border;
         opacity: root.enabled ? 1.0 : 0.30;
 
         animate height, y, background, border-color, opacity {
@@ -39,7 +39,7 @@ component ShelfNavArrow inherits Rectangle {
             height: 11px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            tint: root.enabled ? (nav-touch.has-hover ? Theme.ink : Theme.ink-2) : Theme.ink-dim;
+            tint: root.enabled ? Theme.ink : Theme.ink-dim;
         }
 
         if root.is-next: IconNext {
@@ -47,7 +47,7 @@ component ShelfNavArrow inherits Rectangle {
             height: 11px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            tint: root.enabled ? (nav-touch.has-hover ? Theme.ink : Theme.ink-2) : Theme.ink-dim;
+            tint: root.enabled ? Theme.ink : Theme.ink-dim;
         }
     }
 
@@ -108,7 +108,7 @@ export component ShelfPage inherits Rectangle {
 
             Text {
                 text: root.shelf-summary;
-                color: #FFFFFF80;
+                color: Theme.ink-secondary;
                 font-size: 10.5px;
                 font-weight: 500;
                 vertical-alignment: center;
@@ -123,14 +123,14 @@ export component ShelfPage inherits Rectangle {
             Rectangle {
                 width: 44px;
                 height: 18px;
-                border-radius: 9px;
+                border-radius: self.height / 2;
                 background: (clear-touch.pressed && root.shelf-total > 0)
                     ? Theme.danger.with-alpha(0.32)
-                    : ((clear-touch.has-hover && root.shelf-total > 0) ? Theme.danger-soft : Theme.glass-pill);
+                    : ((clear-touch.has-hover && root.shelf-total > 0) ? Theme.danger-soft : Theme.chip);
                 border-width: 1px;
                 border-color: (clear-touch.has-hover && root.shelf-total > 0)
                     ? Theme.danger.with-alpha(0.55)
-                    : Theme.glass-rim-subtle;
+                    : Theme.chip-border;
                 opacity: root.shelf-total > 0 ? 1.0 : 0.36;
 
                 animate background, border-color, opacity {
@@ -142,7 +142,7 @@ export component ShelfPage inherits Rectangle {
                     width: parent.width;
                     height: parent.height;
                     text: "Clear";
-                    color: (clear-touch.has-hover && root.shelf-total > 0) ? Theme.danger : Theme.ink-2;
+                    color: (clear-touch.has-hover && root.shelf-total > 0) ? Theme.danger : Theme.ink;
                     font-size: 9.5px;
                     font-weight: 600;
                     horizontal-alignment: center;
@@ -178,10 +178,10 @@ export component ShelfPage inherits Rectangle {
                 y: 0px;
                 width: parent.width - 4px;
                 height: parent.height;
-                border-radius: 12px;
-                background: root.shelf-drag-active ? #FFFFFF1E : #FFFFFF0A;
+                border-radius: 14px;
+                background: root.shelf-drag-active ? Theme.lens : Theme.well;
                 border-width: root.shelf-drag-active ? 1.5px : 1px;
-                border-color: root.shelf-drag-active ? #FFFFFF52 : #FFFFFF22;
+                border-color: root.shelf-drag-active ? Theme.lens-border : Theme.well-border;
 
                 animate background, border-color {
                     duration: 180ms;
@@ -198,12 +198,12 @@ export component ShelfPage inherits Rectangle {
                         width: 24px;
                         height: 20px;
                         x: (parent.width - self.width) / 2;
-                        tint: root.shelf-drag-active ? #FFFFFF : Theme.ink-3;
+                        tint: root.shelf-drag-active ? Theme.ink : Theme.ink-secondary;
                     }
 
                     Text {
                         text: root.shelf-drag-active ? "Release to add to Shelf" : "Drag files or folders here";
-                        color: root.shelf-drag-active ? #FFFFFF : Theme.ink;
+                        color: Theme.ink;
                         font-size: 11.5px;
                         font-weight: 600;
                         horizontal-alignment: center;
@@ -216,7 +216,7 @@ export component ShelfPage inherits Rectangle {
 
                     Text {
                         text: "Click to open · Hover to remove";
-                        color: Theme.ink-3;
+                        color: Theme.ink-secondary;
                         font-size: 9.5px;
                         horizontal-alignment: center;
                     }
@@ -271,14 +271,14 @@ export component ShelfPage inherits Rectangle {
                                 y: card-slot.hovered ? -2px : 0px;
                                 width: parent.width;
                                 height: parent.height;
-                                border-radius: 10px;
+                                border-radius: 14px;
                                 background: item-touch.pressed
-                                    ? Theme.glass-pill-press
+                                    ? Theme.chip-press
                                     : (card-slot.hovered
-                                        ? @linear-gradient(180deg, Theme.glass-card-top-hover 0%, Theme.glass-card-bottom-hover 100%)
-                                        : @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%));
+                                        ? Theme.chip-hover
+                                        : Theme.chip);
                                 border-width: 1px;
-                                border-color: card-slot.hovered ? Theme.glass-specular : Theme.glass-rim-subtle;
+                                border-color: card-slot.hovered ? Theme.lens-border : Theme.chip-border;
                                 drop-shadow-blur: card-slot.hovered ? 16px : 0px;
                                 drop-shadow-color: card-slot.hovered ? #FFFFFF26 : transparent;
                                 opacity: (item.missing ? 0.45 : 1.0) * root.shelf-fade;
@@ -299,10 +299,10 @@ export component ShelfPage inherits Rectangle {
                                     height: 36px;
                                     x: (parent.width - self.width) / 2;
                                     y: 6px;
-                                    border-radius: 8px;
-                                    background: Theme.glass-pill;
+                                    border-radius: 9px;
+                                    background: Theme.well;
                                     border-width: 1px;
-                                    border-color: card-slot.hovered ? Theme.glass-rim : Theme.glass-rim-subtle;
+                                    border-color: card-slot.hovered ? Theme.lens-border : Theme.chip-border;
                                     clip: true;
 
                                     animate border-color {
@@ -339,7 +339,7 @@ export component ShelfPage inherits Rectangle {
                                         height: 21px;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
-                                        tint: Theme.ink-2;
+                                        tint: Theme.ink-secondary;
                                     }
                                 }
 
@@ -365,7 +365,7 @@ export component ShelfPage inherits Rectangle {
                                     width: parent.width - 8px;
                                     height: 12px;
                                     text: item.size-text;
-                                    color: item.missing ? Theme.danger : Theme.ink-3;
+                                    color: item.missing ? Theme.danger : Theme.ink-secondary;
                                     font-size: 8.5px;
                                     font-weight: 500;
                                     horizontal-alignment: center;
@@ -393,7 +393,7 @@ export component ShelfPage inherits Rectangle {
                                     border-width: 1px;
                                     border-color: rm-touch.pressed
                                         ? Theme.danger
-                                        : (rm-touch.has-hover ? Theme.danger.with-alpha(0.75) : Theme.glass-rim);
+                                        : (rm-touch.has-hover ? Theme.danger.with-alpha(0.75) : Theme.lens-border);
                                     opacity: (item-touch.has-hover || rm-touch.has-hover) ? 1.0 : 0.0;
 
                                     animate opacity, background, border-color {
@@ -408,7 +408,7 @@ export component ShelfPage inherits Rectangle {
                                         y: (parent.height - self.height) / 2;
                                         tint: rm-touch.pressed
                                             ? Theme.on-accent
-                                            : (rm-touch.has-hover ? Theme.ink : Theme.ink-2);
+                                            : (rm-touch.has-hover ? Theme.ink : Theme.ink-secondary);
                                     }
 
                                     rm-touch := TouchArea {

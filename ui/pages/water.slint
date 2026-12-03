@@ -3,6 +3,7 @@ import { IconWater } from "../icons.slint";
 
 component WaterQuickButton inherits Rectangle {
     in property <int> amount: 250;
+    in property <bool> primary: false;
     callback clicked(int);
 
     horizontal-stretch: 1;
@@ -16,14 +17,14 @@ component WaterQuickButton inherits Rectangle {
         y: root.inset;
         width: parent.width - root.inset * 2;
         height: parent.height - root.inset * 2;
-        border-radius: 9px;
-        background: add-touch.pressed
-            ? Theme.glass-pill-press
-            : (add-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
+        border-radius: self.height / 2;
+        background: root.primary
+            ? (add-touch.pressed ? #FFFFFFD9 : (add-touch.has-hover ? #FFFFFF : Theme.primary))
+            : (add-touch.pressed ? Theme.chip-press : (add-touch.has-hover ? Theme.chip-hover : Theme.chip));
         border-width: 1px;
-        border-color: add-touch.pressed
-            ? #FFFFFF58
-            : (add-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
+        border-color: root.primary ? #FFFFFF99 : (add-touch.has-hover ? Theme.lens-border : Theme.chip-border);
+        drop-shadow-blur: root.primary ? (add-touch.has-hover ? 22px : 16px) : 0px;
+        drop-shadow-color: root.primary ? Theme.primary-glow : transparent;
 
         animate x, y, width, height, background, border-color {
             duration: 160ms;
@@ -40,12 +41,12 @@ component WaterQuickButton inherits Rectangle {
                 width: 11px;
                 height: 11px;
                 y: (parent.height - self.height) / 2;
-                tint: add-touch.has-hover ? #FFFFFF : Theme.ink-2;
+                tint: root.primary ? Theme.on-primary : Theme.ink;
             }
 
             Text {
                 text: "+\{root.amount} ml";
-                color: add-touch.has-hover ? Theme.ink : Theme.ink-2;
+                color: root.primary ? Theme.on-primary : Theme.ink;
                 font-size: 11px;
                 font-weight: 600;
                 vertical-alignment: center;
@@ -117,8 +118,8 @@ export component WaterPage inherits Rectangle {
                 height: 94px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                border-radius: 13px;
-                background: #FFFFFF0A;
+                border-radius: 22px;
+                background: Theme.well;
                 border-width: 1px;
                 border-color: #FFFFFF28;
                 clip: true;
@@ -129,7 +130,7 @@ export component WaterPage inherits Rectangle {
                     width: parent.width;
                     height: root.clamped-progress * parent.height;
                     y: parent.height - self.height;
-                    background: @linear-gradient(180deg, #FFFFFF52 0%, #FFFFFF26 100%);
+                    background: @linear-gradient(180deg, Theme.accent-water 0%, Theme.accent-water-deep 100%);
 
                     animate height {
                         duration: 420ms;
@@ -147,7 +148,7 @@ export component WaterPage inherits Rectangle {
                     viewbox-y: 0;
                     viewbox-width: 132;
                     viewbox-height: 8;
-                    fill: #FFFFFF2A;
+                    fill: Theme.accent-water.with-alpha(0.45);
                     opacity: water-body.height > 1px ? 1.0 : 0.0;
 
                     animate opacity {
@@ -175,7 +176,7 @@ export component WaterPage inherits Rectangle {
                     viewbox-y: 0;
                     viewbox-width: 132;
                     viewbox-height: 6;
-                    fill: #FFFFFF4A;
+                    fill: Theme.accent-water;
                     opacity: water-body.height > 1px ? 1.0 : 0.0;
 
                     animate opacity {
@@ -302,10 +303,10 @@ export component WaterPage inherits Rectangle {
                         height: 20px;
                         border-radius: 10px;
                         background: root.water-can-undo
-                            ? (undo-touch.pressed ? Theme.glass-pill-press : (undo-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
-                            : Theme.glass-card;
+                            ? (undo-touch.pressed ? Theme.chip-press : (undo-touch.has-hover ? Theme.chip-hover : Theme.chip))
+                            : Theme.chip;
                         border-width: 1px;
-                        border-color: (root.water-can-undo && undo-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+                        border-color: (root.water-can-undo && undo-touch.has-hover) ? Theme.lens-border : Theme.chip-border;
                         opacity: root.water-can-undo ? 1.0 : 0.40;
 
                         animate background, border-color, opacity {
@@ -317,7 +318,7 @@ export component WaterPage inherits Rectangle {
                             width: parent.width;
                             height: parent.height;
                             text: "Undo";
-                            color: (root.water-can-undo && undo-touch.has-hover) ? Theme.ink : Theme.ink-2;
+                            color: root.water-can-undo ? Theme.ink : Theme.ink-secondary;
                             font-size: 10px;
                             font-weight: 600;
                             horizontal-alignment: center;
@@ -350,7 +351,7 @@ export component WaterPage inherits Rectangle {
 
                         Text {
                             text: "Daily hydration";
-                            color: Theme.ink-3;
+                            color: Theme.ink-secondary;
                             font-size: 9.5px;
                             font-weight: 500;
                             vertical-alignment: center;
@@ -363,7 +364,7 @@ export component WaterPage inherits Rectangle {
 
                         Text {
                             text: "\{root.water-current} / \{root.water-goal} ml";
-                            color: root.clamped-progress >= 1.0 ? #FFFFFF : Theme.ink-2;
+                            color: root.clamped-progress >= 1.0 ? Theme.accent-water : Theme.ink-secondary;
                             font-size: 9.5px;
                             font-weight: 600;
                             vertical-alignment: center;
@@ -372,8 +373,10 @@ export component WaterPage inherits Rectangle {
 
                     Rectangle {
                         height: 5px;
-                        border-radius: 2.5px;
-                        background: #FFFFFF1A;
+                        border-radius: self.height / 2;
+                        background: Theme.well;
+                        border-width: 1px;
+                        border-color: Theme.well-border;
                         clip: true;
 
                         Rectangle {
@@ -381,8 +384,10 @@ export component WaterPage inherits Rectangle {
                             y: 0px;
                             width: parent.width * root.clamped-progress;
                             height: parent.height;
-                            border-radius: 2.5px;
-                            background: #FFFFFFE0;
+                            border-radius: self.height / 2;
+                            background: Theme.accent-water;
+                            drop-shadow-blur: 8px;
+                            drop-shadow-color: Theme.accent-water.with-alpha(0.6);
 
                             animate width {
                                 duration: 380ms;
@@ -399,6 +404,7 @@ export component WaterPage inherits Rectangle {
 
                     for amount in root.water-presets: WaterQuickButton {
                         amount: amount;
+                        primary: amount == 250;
                         clicked(ml) => {
                             root.water-add(ml);
                         }

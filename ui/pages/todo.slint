@@ -48,13 +48,12 @@ export component TodoPage inherits Rectangle {
 
             Rectangle {
                 y: (parent.height - self.height) / 2;
-                width: 46px;
+                width: 52px;
                 height: 5px;
                 border-radius: 2.5px;
-                background: Theme.glass-pill;
+                background: Theme.well;
                 border-width: 1px;
-                border-color: Theme.glass-rim-subtle;
-                clip: true;
+                border-color: Theme.well-border;
 
                 Rectangle {
                     x: 0px;
@@ -64,7 +63,7 @@ export component TodoPage inherits Rectangle {
                     border-radius: 2.5px;
                     background: (root.todo-total > 0 && root.todo-done == root.todo-total)
                         ? Theme.success
-                        : #FFFFFFE6;
+                        : Theme.accent-todo;
 
                     animate width, background {
                         duration: 240ms;
@@ -75,7 +74,7 @@ export component TodoPage inherits Rectangle {
 
             Text {
                 text: "\{root.todo-done} / \{root.todo-total} done";
-                color: Theme.ink-2;
+                color: Theme.ink-secondary;
                 font-size: 10px;
                 font-weight: 600;
                 vertical-alignment: center;
@@ -91,14 +90,14 @@ export component TodoPage inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 60px;
                 height: 16px;
-                border-radius: 8px;
+                border-radius: self.height / 2;
                 background: (clear-touch.pressed && root.todo-done > 0)
                     ? Theme.danger.with-alpha(0.32)
-                    : ((clear-touch.has-hover && root.todo-done > 0) ? Theme.danger-soft : Theme.glass-pill);
+                    : ((clear-touch.has-hover && root.todo-done > 0) ? Theme.danger-soft : Theme.chip);
                 border-width: 1px;
                 border-color: (clear-touch.has-hover && root.todo-done > 0)
                     ? Theme.danger.with-alpha(0.55)
-                    : Theme.glass-rim-subtle;
+                    : Theme.chip-border;
                 opacity: root.todo-done > 0 ? 1.0 : 0.36;
 
                 animate background, border-color, opacity {
@@ -110,7 +109,7 @@ export component TodoPage inherits Rectangle {
                     width: parent.width;
                     height: parent.height;
                     text: "Clear done";
-                    color: (clear-touch.has-hover && root.todo-done > 0) ? Theme.danger : Theme.ink-2;
+                    color: (clear-touch.has-hover && root.todo-done > 0) ? Theme.danger : Theme.ink;
                     font-size: 9.5px;
                     font-weight: 600;
                     horizontal-alignment: center;
@@ -164,7 +163,7 @@ export component TodoPage inherits Rectangle {
 
                 Text {
                     text: "Add a task below";
-                    color: Theme.ink-3;
+                    color: Theme.ink-secondary;
                     font-size: 9.5px;
                     horizontal-alignment: center;
                 }
@@ -215,14 +214,14 @@ export component TodoPage inherits Rectangle {
                                 y: 1px + slot.drag-shift;
                                 width: parent.width;
                                 height: 24px;
-                                border-radius: 7px;
+                                border-radius: 12px;
                                 background: drag.pressed
-                                    ? #FFFFFF24
-                                    : (slot.row-hovered ? Theme.glass-card-hover : transparent);
+                                    ? Theme.lens
+                                    : (slot.row-hovered ? #FFFFFF0F : transparent);
                                 border-width: 1px;
                                 border-color: drag.pressed
-                                    ? #FFFFFF4D
-                                    : (slot.row-hovered ? Theme.glass-rim-subtle : transparent);
+                                    ? Theme.lens-border
+                                    : transparent;
 
                                 animate background, border-color {
                                     duration: 160ms;
@@ -243,7 +242,7 @@ export component TodoPage inherits Rectangle {
                                         width: 2px;
                                         height: 2px;
                                         border-radius: 1px;
-                                        background: (drag.pressed || drag.has-hover) ? Theme.ink-2 : Theme.ink-dim;
+                                        background: (drag.pressed || drag.has-hover) ? Theme.ink-secondary : Theme.ink-dim;
                                     }
                                     for dot-row in 3: Rectangle {
                                         y: 2px + dot-row * 4px;
@@ -251,7 +250,7 @@ export component TodoPage inherits Rectangle {
                                         width: 2px;
                                         height: 2px;
                                         border-radius: 1px;
-                                        background: (drag.pressed || drag.has-hover) ? Theme.ink-2 : Theme.ink-dim;
+                                        background: (drag.pressed || drag.has-hover) ? Theme.ink-secondary : Theme.ink-dim;
                                     }
                                 }
 
@@ -264,11 +263,11 @@ export component TodoPage inherits Rectangle {
                                     border-radius: 7px;
                                     border-width: 1.5px;
                                     border-color: item.completed
-                                        ? #FFFFFFE6
-                                        : (row-toggle.has-hover ? #FFFFFFCC : Theme.ink-3);
-                                    background: item.completed ? #FFFFFFE6 : transparent;
+                                        ? Theme.accent-todo
+                                        : (row-toggle.has-hover ? #FFFFFFCC : #FFFFFF8C);
+                                    background: item.completed ? Theme.accent-todo : transparent;
                                     drop-shadow-blur: item.completed ? 6px : 0px;
-                                    drop-shadow-color: item.completed ? #FFFFFF2A : transparent;
+                                    drop-shadow-color: item.completed ? Theme.accent-todo.with-alpha(0.45) : transparent;
                                     transform-scale: row-toggle.pressed ? 0.82 : 1.0;
 
                                     animate background, border-color, drop-shadow-blur, drop-shadow-color {
@@ -305,7 +304,7 @@ export component TodoPage inherits Rectangle {
                                     width: parent.width - 67px;
                                     height: parent.height;
                                     text: item.text;
-                                    color: item.completed ? Theme.ink-3 : Theme.ink;
+                                    color: item.completed ? Theme.ink-secondary : Theme.ink;
                                     font-size: 11.5px;
                                     font-weight: 400;
                                     vertical-alignment: center;
@@ -323,7 +322,7 @@ export component TodoPage inherits Rectangle {
                                     y: (parent.height - self.height) / 2;
                                     width: item.completed ? min(name.preferred-width, name.width) : 0px;
                                     height: 1.2px;
-                                    background: Theme.ink-3;
+                                    background: Theme.ink-secondary;
 
                                     animate width {
                                         duration: 180ms;
@@ -340,7 +339,7 @@ export component TodoPage inherits Rectangle {
                                     border-radius: 8px;
                                     background: del-touch.pressed
                                         ? Theme.danger.with-alpha(0.32)
-                                        : (del-touch.has-hover ? Theme.danger-soft : Theme.glass-pill);
+                                        : (del-touch.has-hover ? Theme.danger-soft : Theme.chip);
                                     border-width: 1px;
                                     border-color: del-touch.has-hover ? Theme.danger.with-alpha(0.50) : transparent;
                                     opacity: (row-toggle.has-hover || del-touch.has-hover) ? 1.0 : 0.0;
@@ -355,7 +354,7 @@ export component TodoPage inherits Rectangle {
                                         height: 7px;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
-                                        tint: del-touch.has-hover ? Theme.danger : Theme.ink-2;
+                                        tint: del-touch.has-hover ? Theme.danger : Theme.ink-secondary;
                                     }
                                 }
                             }
@@ -408,7 +407,7 @@ export component TodoPage inherits Rectangle {
                     width: 2.5px;
                     height: max((parent.height / max(todo-flick.content-height, 1px)) * parent.height, 12px);
                     border-radius: 1.25px;
-                    background: Theme.glass-rim;
+                    background: Theme.chip-border;
                 }
             }
         }
@@ -417,10 +416,10 @@ export component TodoPage inherits Rectangle {
         Rectangle {
             opacity: root.enter-1;
             height: 26px;
-            border-radius: 8px;
-            background: Theme.glass-card;
+            border-radius: self.height / 2;
+            background: Theme.well;
             border-width: 1px;
-            border-color: todo-input.has-focus ? #FFFFFF4D : Theme.glass-rim-subtle;
+            border-color: todo-input.has-focus ? Theme.lens-border : Theme.well-border;
 
             animate border-color {
                 duration: 160ms;
@@ -444,7 +443,7 @@ export component TodoPage inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 10px;
                 height: 10px;
-                tint: todo-input.has-focus ? #FFFFFF : Theme.ink-3;
+                tint: todo-input.has-focus ? Theme.ink : Theme.ink-secondary;
             }
 
             if root.todo-draft == "" && !todo-input.has-focus: Text {
@@ -452,7 +451,7 @@ export component TodoPage inherits Rectangle {
                 width: parent.width - 74px;
                 height: parent.height;
                 text: "Add a task…";
-                color: Theme.ink-3;
+                color: Theme.ink-secondary;
                 font-size: 11px;
                 vertical-alignment: center;
             }
@@ -484,14 +483,14 @@ export component TodoPage inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 40px;
                 height: 18px;
-                border-radius: 6px;
+                border-radius: self.height / 2;
                 background: root.todo-draft != ""
-                    ? (add-touch.pressed ? #FFFFFF22 : (add-touch.has-hover ? #FFFFFF40 : #FFFFFF2E))
-                    : (add-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
+                    ? (add-touch.pressed ? #FFFFFFD9 : (add-touch.has-hover ? #FFFFFF : Theme.primary))
+                    : Theme.chip;
                 border-width: 1px;
-                border-color: root.todo-draft != ""
-                    ? (add-touch.has-hover ? #FFFFFF68 : #FFFFFF4D)
-                    : Theme.glass-rim-subtle;
+                border-color: root.todo-draft != "" ? #FFFFFF99 : Theme.chip-border;
+                drop-shadow-blur: root.todo-draft != "" ? 14px : 0px;
+                drop-shadow-color: Theme.primary-glow;
 
                 animate background, border-color {
                     duration: 160ms;
@@ -502,7 +501,7 @@ export component TodoPage inherits Rectangle {
                     width: parent.width;
                     height: parent.height;
                     text: "Add";
-                    color: root.todo-draft != "" ? #FFFFFF : Theme.ink-3;
+                    color: root.todo-draft != "" ? Theme.on-primary : Theme.ink-secondary;
                     font-size: 9.5px;
                     font-weight: 600;
                     horizontal-alignment: center;

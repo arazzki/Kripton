@@ -18,6 +18,8 @@ component GlassSeekBar inherits Rectangle {
     callback seek-preview(float);
     callback seek-commit(float);
 
+    in property <color> fill-color: Theme.ink;
+
     height: 16px;
     background: transparent;
 
@@ -29,10 +31,11 @@ component GlassSeekBar inherits Rectangle {
         x: 0px;
         y: (parent.height - self.height) / 2;
         width: parent.width;
-        height: root.active ? 4px : 2.5px;
+        height: root.active ? 6px : 5px;
         border-radius: self.height / 2;
-        background: #FFFFFF20;
-        clip: true;
+        background: Theme.well;
+        border-width: 1px;
+        border-color: Theme.well-border;
 
         animate height {
             duration: 160ms;
@@ -42,10 +45,12 @@ component GlassSeekBar inherits Rectangle {
         Rectangle {
             x: 0px;
             y: 0px;
-            width: parent.width * root.clamped-fraction;
+            width: root.clamped-fraction <= 0.0 ? 0px : max(parent.height, parent.width * root.clamped-fraction);
             height: parent.height;
             border-radius: parent.border-radius;
-            background: root.seek-enabled ? #FFFFFFE6 : Theme.ink-dim;
+            background: root.seek-enabled ? root.fill-color : Theme.ink-dim;
+            drop-shadow-blur: root.seek-enabled ? 8px : 0px;
+            drop-shadow-color: root.fill-color.with-alpha(0.55);
         }
     }
 
@@ -94,13 +99,17 @@ component AlbumArtFrame inherits Rectangle {
     in property <length> art-radius: 12px;
     in property <bool> has-album-art: false;
     in property <image> album-art;
+    in property <color> glow: transparent;
 
     width: root.art-size;
     height: root.art-size;
     border-radius: root.art-radius;
-    background: Theme.glass-card;
+    background: Theme.chip;
     border-width: 1px;
-    border-color: #FFFFFF28;
+    border-color: #FFFFFF59;
+    drop-shadow-blur: 22px;
+    drop-shadow-offset-y: 8px;
+    drop-shadow-color: root.has-album-art ? root.glow.with-alpha(0.35) : transparent;
     clip: true;
 
     if root.has-album-art: Image {
@@ -115,16 +124,16 @@ component AlbumArtFrame inherits Rectangle {
         height: root.art-size * 0.38;
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
-        tint: Theme.ink-3;
+        tint: Theme.ink-secondary;
     }
 
-    // Subtle top glass edge highlight
+    // Lit top edge
     Rectangle {
         x: 6px;
         y: 0px;
         width: max(0px, parent.width - 12px);
         height: 1px;
-        background: @linear-gradient(90deg, transparent 0%, #FFFFFF36 50%, transparent 100%);
+        background: @linear-gradient(90deg, transparent 0%, #FFFFFF73 50%, transparent 100%);
     }
 }
 
@@ -147,11 +156,19 @@ component FrostedCircleSkip inherits Rectangle {
         y: (parent.height - self.height) / 2;
         border-radius: self.width / 2;
         background: root.enabled
-            ? (skip-touch.pressed ? Theme.glass-pill-press : (skip-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
-            : Theme.glass-card;
+            ? (skip-touch.pressed ? Theme.chip-press : (skip-touch.has-hover ? Theme.chip-hover : Theme.chip))
+            : Theme.chip;
         border-width: 1px;
-        border-color: (root.enabled && skip-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+        border-color: (root.enabled && skip-touch.has-hover) ? Theme.lens-border : Theme.chip-border;
         opacity: root.enabled ? 1.0 : 0.38;
+
+        Rectangle {
+            x: parent.width * 0.3;
+            y: 1px;
+            width: parent.width * 0.4;
+            height: 1px;
+            background: Theme.chip-highlight;
+        }
 
         animate width, height, x, y, background, border-color, opacity {
             duration: 160ms;
@@ -163,7 +180,7 @@ component FrostedCircleSkip inherits Rectangle {
             height: root.btn-size * 0.48;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            tint: root.enabled ? (skip-touch.has-hover ? Theme.ink : Theme.ink-2) : Theme.ink-dim;
+            tint: root.enabled ? Theme.ink : Theme.ink-dim;
         }
 
         if root.is-next: IconNext {
@@ -171,7 +188,7 @@ component FrostedCircleSkip inherits Rectangle {
             height: root.btn-size * 0.48;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            tint: root.enabled ? (skip-touch.has-hover ? Theme.ink : Theme.ink-2) : Theme.ink-dim;
+            tint: root.enabled ? Theme.ink : Theme.ink-dim;
         }
     }
 
@@ -202,12 +219,12 @@ component HeroPlayButton inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         border-radius: self.width / 2;
-        background: play-touch.pressed ? #FFFFFF22 : (play-touch.has-hover ? #FFFFFF42 : #FFFFFF2E);
+        background: play-touch.pressed ? #FFFFFFD9 : (play-touch.has-hover ? #FFFFFF : Theme.primary);
         border-width: 1px;
-        border-color: play-touch.has-hover ? #FFFFFF75 : #FFFFFF58;
+        border-color: #FFFFFF99;
 
-        drop-shadow-blur: play-touch.has-hover || root.playing ? 10px : 4px;
-        drop-shadow-color: play-touch.has-hover ? #FFFFFF30 : (root.playing ? #FFFFFF1C : #FFFFFF0C);
+        drop-shadow-blur: play-touch.has-hover ? 22px : 16px;
+        drop-shadow-color: Theme.primary-glow;
 
         animate background, border-color, drop-shadow-blur, drop-shadow-color {
             duration: Motion.base;
@@ -224,7 +241,7 @@ component HeroPlayButton inherits Rectangle {
             height: root.btn-size * 0.40;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            tint: #FFFFFF;
+            tint: Theme.on-primary;
             opacity: root.playing ? 1.0 : 0.0;
             transform-scale: root.playing ? 1.0 : 0.6;
             transform-rotation: root.playing ? 0deg : -45deg;
@@ -237,7 +254,7 @@ component HeroPlayButton inherits Rectangle {
             height: root.btn-size * 0.40;
             x: (parent.width - self.width) / 2 + 1px;
             y: (parent.height - self.height) / 2;
-            tint: #FFFFFF;
+            tint: Theme.on-primary;
             opacity: root.playing ? 0.0 : 1.0;
             transform-scale: root.playing ? 0.6 : 1.0;
             transform-rotation: root.playing ? 45deg : 0deg;
@@ -263,12 +280,10 @@ component LyricsTogglePill inherits Rectangle {
     width: root.compact ? 54px : 62px;
     border-radius: 11px;
     background: root.active
-        ? (lyr-touch.pressed ? #FFFFFF38 : (lyr-touch.has-hover ? #FFFFFF2E : #FFFFFF24))
-        : (lyr-touch.pressed ? Theme.glass-pill-press : (lyr-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill));
+        ? Theme.lens
+        : (lyr-touch.pressed ? Theme.chip-press : (lyr-touch.has-hover ? Theme.chip-hover : Theme.chip));
     border-width: 1px;
-    border-color: root.active
-        ? #FFFFFF4D
-        : (lyr-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
+    border-color: root.active || lyr-touch.has-hover ? Theme.lens-border : Theme.chip-border;
 
     animate background, border-color {
         duration: 160ms;
@@ -285,12 +300,12 @@ component LyricsTogglePill inherits Rectangle {
             width: root.compact ? 10.5px : 11.5px;
             height: root.compact ? 10.5px : 11.5px;
             y: (parent.height - self.height) / 2;
-            tint: root.active ? #FFFFFF : (lyr-touch.has-hover ? Theme.ink : Theme.ink-2);
+            tint: Theme.ink;
         }
 
         Text {
             text: "Lyrics";
-            color: root.active ? #FFFFFF : (lyr-touch.has-hover ? Theme.ink : Theme.ink-2);
+            color: Theme.ink;
             font-size: root.compact ? 9.5px : 10px;
             font-weight: 600;
             vertical-alignment: center;
@@ -352,6 +367,9 @@ export component MusicPage inherits Rectangle {
     preferred-height: 104px;
     background: transparent;
 
+    // Album colour when art is present, else the music accent.
+    private property <color> accent: root.has-album-art ? root.lyrics-glow-color.brighter(0.5) : Theme.accent-music;
+
     // One-frame snap + smooth vertical glide when lyrics-revision increments
     private property <bool> lyrics-entering: false;
 
@@ -394,14 +412,15 @@ export component MusicPage inherits Rectangle {
         Rectangle {
             opacity: clamp(root.enter-0, 0.0, 1.0);
             transform-scale: 0.78 + 0.22 * root.enter-0;
-            width: 64px;
+            width: 72px;
             background: transparent;
 
             AlbumArtFrame {
                 x: 0px;
                 y: (parent.height - self.height) / 2;
-                art-size: 64px;
-                art-radius: 12px;
+                art-size: 72px;
+                art-radius: 16px;
+                glow: root.lyrics-glow-color;
                 has-album-art: root.has-album-art;
                 album-art: root.album-art;
             }
@@ -440,8 +459,8 @@ export component MusicPage inherits Rectangle {
                         Text {
                             min-width: 0px;
                             text: root.track-subtitle;
-                            color: #FFFFFFA6;
-                            font-size: 10.5px;
+                            color: Theme.ink-secondary;
+                            font-size: 11px;
                             font-weight: 400;
                             overflow: TextOverflow.elide;
                         }
@@ -453,11 +472,9 @@ export component MusicPage inherits Rectangle {
                         height: 20px;
                         max-width: 112px;
                         border-radius: 10px;
-                        background: root.media-available
-                            ? (source-touch.pressed ? Theme.glass-pill-press : (source-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
-                            : Theme.glass-card;
+                        background: source-touch.pressed ? Theme.chip-press : (source-touch.has-hover ? Theme.chip-hover : Theme.chip);
                         border-width: 1px;
-                        border-color: (root.media-available && source-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+                        border-color: source-touch.has-hover ? Theme.lens-border : Theme.chip-border;
                         opacity: root.media-available ? 1.0 : 0.0;
 
                         animate background, border-color, opacity {
@@ -474,7 +491,7 @@ export component MusicPage inherits Rectangle {
                             if root.media-source != "": Text {
                                 min-width: 0px;
                                 text: root.media-source;
-                                color: source-touch.has-hover ? Theme.ink : Theme.ink-2;
+                                color: Theme.ink;
                                 font-size: 9.5px;
                                 font-weight: 600;
                                 vertical-alignment: center;
@@ -490,7 +507,7 @@ export component MusicPage inherits Rectangle {
                                 width: 10px;
                                 height: 10px;
                                 y: (parent.height - self.height) / 2;
-                                tint: source-touch.has-hover ? #FFFFFF : Theme.ink-2;
+                                tint: Theme.ink;
                             }
                         }
 
@@ -514,14 +531,15 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 30px;
                         text: root.elapsed-text;
-                        color: Theme.ink-3;
-                        font-size: 9.5px;
+                        color: Theme.ink-secondary;
+                        font-size: 10px;
                         font-weight: 500;
                         vertical-alignment: center;
                     }
 
                     GlassSeekBar {
                         horizontal-stretch: 1;
+                        fill-color: root.accent;
                         seek-enabled: root.seek-enabled;
                         seek-fraction <=> root.seek-fraction;
                         seek-dragging <=> root.seek-dragging;
@@ -539,8 +557,8 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 34px;
                         text: root.remaining-text;
-                        color: Theme.ink-3;
-                        font-size: 9.5px;
+                        color: Theme.ink-secondary;
+                        font-size: 10px;
                         font-weight: 500;
                         vertical-alignment: center;
                         horizontal-alignment: right;
@@ -581,7 +599,7 @@ export component MusicPage inherits Rectangle {
                                     height: 2.5px + clamp(level, 0.0, 1.0) * 9.5px;
                                     y: (parent.height - self.height) / 2;
                                     border-radius: 1px;
-                                    background: root.media-playing ? #FFFFFF : Theme.ink-3;
+                                    background: root.media-playing ? root.accent : Theme.ink-secondary;
                                 }
                             }
                         }
@@ -666,6 +684,7 @@ export component MusicPage inherits Rectangle {
                 spacing: 8px;
 
                 AlbumArtFrame {
+                    glow: root.lyrics-glow-color;
                     y: (parent.height - self.height) / 2;
                     art-size: 42px;
                     art-radius: 10px;
@@ -691,7 +710,7 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.track-subtitle;
-                        color: #FFFFFFA6;
+                        color: Theme.ink-secondary;
                         font-size: 10px;
                         overflow: TextOverflow.elide;
                     }
@@ -705,13 +724,14 @@ export component MusicPage inherits Rectangle {
 
                 Text {
                     text: root.elapsed-text;
-                    color: Theme.ink-3;
+                    color: Theme.ink-secondary;
                     font-size: 9.5px;
                     font-weight: 500;
                     vertical-alignment: center;
                 }
 
                 GlassSeekBar {
+                        fill-color: root.accent;
                     horizontal-stretch: 1;
                     seek-enabled: root.seek-enabled;
                     seek-fraction <=> root.seek-fraction;
@@ -729,7 +749,7 @@ export component MusicPage inherits Rectangle {
 
                 Text {
                     text: root.remaining-text;
-                    color: Theme.ink-3;
+                    color: Theme.ink-secondary;
                     font-size: 9.5px;
                     font-weight: 500;
                     vertical-alignment: center;
