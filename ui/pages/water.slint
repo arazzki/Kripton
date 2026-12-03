@@ -89,8 +89,15 @@ export component WaterPage inherits Rectangle {
 
     // Staggered page entrance: hero element pops in, then the controls fade up.
     private property <bool> entered: false;
-    init => {
-        root.entered = true;
+    // Flip on the next tick, not in init: an init-time change is applied
+    // before the animated bindings exist, so the entrance would never play.
+    entrance-timer := Timer {
+        interval: 1ms;
+        running: true;
+        triggered => {
+            self.running = false;
+            root.entered = true;
+        }
     }
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;
@@ -377,12 +384,13 @@ export component WaterPage inherits Rectangle {
                         background: Theme.well;
                         border-width: 1px;
                         border-color: Theme.well-border;
-                        clip: true;
 
+                        // Not clipped, so the fill's glow can show; the fill keeps
+                        // its own rounded ends and never exceeds the track.
                         Rectangle {
                             x: 0px;
                             y: 0px;
-                            width: parent.width * root.clamped-progress;
+                            width: root.clamped-progress <= 0.0 ? 0px : max(parent.height, parent.width * root.clamped-progress);
                             height: parent.height;
                             border-radius: self.height / 2;
                             background: Theme.accent-water;

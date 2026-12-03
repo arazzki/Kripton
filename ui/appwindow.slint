@@ -1,5 +1,5 @@
 // Kripton — Native Windows living notch shell.
-// Monochrome White Transparent Glassmorphism shell integrating continuous
+// Liquid Glass shell integrating continuous
 // concave-ear geometry, geometry-coupled crossfades, compact/HUD views, and 5 feature pages.
 
 import { Theme, Motion, ShelfView, TodoView } from "theme.slint";
@@ -223,6 +223,9 @@ export component AppWindow inherits Window {
     private property <color> fill-top: root.native-blur ? Theme.glass-fill-top : Theme.tint-fill-top;
     private property <color> fill-bottom: root.native-blur ? Theme.glass-fill-bottom : Theme.tint-fill-bottom;
 
+    private property <float> music-bleed: root.active-page == 0 && root.has-album-art ? 1.0 : 0.0;
+    animate music-bleed { duration: Motion.slow; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+
     private property <int> page-count: 5;
     private property <[string]> page-icons: ["music", "focus", "water", "shelf", "todo"];
     private property <[string]> page-labels: ["Music", "Focus", "Water", "Shelf", "To-do"];
@@ -393,8 +396,9 @@ export component AppWindow inherits Window {
             width: 260px;
             height: 200px;
             background: @radial-gradient(circle, root.lyrics-glow-color.with-alpha(0.55) 0%, transparent 70%);
-            opacity: root.active-page == 0 && root.has-album-art ? root.expanded-alpha : 0.0;
-            animate opacity { duration: Motion.slow; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            // The fade is animated on the on/off flag only; expanded-alpha already
+            // follows the spring every frame, so the bleed leaves with the shell.
+            opacity: root.music-bleed * root.expanded-alpha;
         }
 
         // Whole-notch interaction layer for collapsed/HUD modes
@@ -498,8 +502,14 @@ export component AppWindow inherits Window {
 
             // Staggered entrance flags: header -> stage -> dock.
             property <bool> shown: false;
-            init => {
-                self.shown = true;
+            // Next tick, not init: init-time changes skip the animation.
+            shell-entrance := Timer {
+                interval: 1ms;
+                running: true;
+                triggered => {
+                    self.running = false;
+                    shell.shown = true;
+                }
             }
             property <float> header-in: self.shown ? 1.0 : 0.0;
             property <float> stage-in: self.shown ? 1.0 : 0.0;
@@ -850,22 +860,14 @@ export component AppWindow inherits Window {
                                         tint: root.active-page == page || tab.has-hover ? Theme.ink : Theme.ink-secondary;
                                     }
 
+                                    // Label fades in as the lens widens (30px -> 78px).
                                     if root.active-page == page: Text {
-                                        property <bool> shown: false;
-                                        init => {
-                                            self.shown = true;
-                                        }
                                         text: label;
                                         color: Theme.ink;
                                         font-size: 11px;
                                         font-weight: 600;
                                         vertical-alignment: center;
-                                        opacity: self.shown ? 1.0 : 0.0;
-                                        animate opacity {
-                                            duration: Motion.base;
-                                            delay: 60ms;
-                                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
-                                        }
+                                        opacity: clamp((tab.width - 56px) / 20px, 0.0, 1.0);
                                     }
                                 }
                             }

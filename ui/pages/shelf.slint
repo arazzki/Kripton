@@ -82,8 +82,15 @@ export component ShelfPage inherits Rectangle {
 
     // Staggered page entrance: hero element pops in, then the controls fade up.
     private property <bool> entered: false;
-    init => {
-        root.entered = true;
+    // Flip on the next tick, not in init: an init-time change is applied
+    // before the animated bindings exist, so the entrance would never play.
+    entrance-timer := Timer {
+        interval: 1ms;
+        running: true;
+        triggered => {
+            self.running = false;
+            root.entered = true;
+        }
     }
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;

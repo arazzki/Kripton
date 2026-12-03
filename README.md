@@ -133,10 +133,10 @@ src/
 └── autostart.rs      # manajemen HKCU Run key
 
 ui/
-├── appwindow.slint   # siluet notch kontinu, crossfade, header, dan expanding tab dock
+├── appwindow.slint   # siluet notch kontinu, crossfade, header, dan dock lensa
 ├── theme.slint       # token Liquid Glass & durasi animasi (Motion)
 ├── icons.slint       # kumpulan ikon vektor
-├── components.slint  # GlassPillButton, GlassIconButton, BatteryRing, AudioWave, PlasmaOrb
+├── components.slint  # GlassIcon, GlassChip, GlassLens, GlassWell, BatteryRing, AudioWave, PlasmaOrb
 ├── compact.slint     # tampilan Stealth filament & Compact/Closed Pill 3-slot
 ├── hud.slint         # Hardware HUD (Headphone & Charging)
 └── pages/            # music.slint, focus.slint, water.slint, shelf.slint, todo.slint
