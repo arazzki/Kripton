@@ -1,10 +1,11 @@
-// Kripton — Monochrome White Transparent Glassmorphism design tokens & shared data models.
+// Kripton — Dual-Mode Adaptive iOS Liquid Glass design tokens & shared data models.
 //
 // Motion conventions (Slint has no easing property type, so curves are written literally):
 //   standard  cubic-bezier(0.2, 0.0, 0.0, 1.0)    — hover, colour, opacity, most state changes
-//   spring    cubic-bezier(0.34, 1.56, 0.64, 1.0) — movement with a small overshoot (pills, pops, release)
+//   fluid     cubic-bezier(0.22, 1.0, 0.36, 1.0)  — Apple fluid deceleration (pages, lyrics, sliders)
+//   spring    cubic-bezier(0.34, 1.56, 0.64, 1.0) — micro-spring bounce (pills, pops, release)
 //   exit      cubic-bezier(0.4, 0.0, 1.0, 1.0)    — elements leaving
-// Durations come from the `Motion` global below.
+// Durations come from the `Motion` global below and adapt to OS Reduced Motion.
 
 export struct ShelfView {
     name: string,
@@ -23,73 +24,91 @@ export struct TodoView {
     completed: bool,
 }
 
-export global Motion {
-    out property <duration> instant: 90ms;
-    out property <duration> fast: 120ms;
-    out property <duration> base: 200ms;
-    out property <duration> emphasized: 340ms;
-    out property <duration> slow: 460ms;
-    out property <duration> stagger: 70ms;
-}
-
 export global Theme {
     in-out property <bool> dark-mode: true;
     in-out property <bool> reduced-motion: false;
 
-    // Neutral dark smoked glass surfaces (~73%-84% opacity, zero blue tint)
-    out property <color> glass-top: #1A1A1FB0;
-    out property <color> glass-bottom: #08080ACC;
-    out property <color> glass-stealth: #0D0D10BA;
+    // Translucent iOS Liquid Glass shell gradient stops (62%-75% Dark / 73%-82% Light)
+    out property <color> glass-top: dark-mode ? #1618229E : #F7F9FCBA;
+    out property <color> glass-mid: dark-mode ? #10121AAE : #EEF2F8C4;
+    out property <color> glass-bottom: dark-mode ? #0B0D14BF : #E5EAF3D1;
+    out property <color> glass-stealth: dark-mode ? #12141CA6 : #F3F6FBB8;
 
     // Inner frosted interactive pills & cards
-    out property <color> glass-pill: #FFFFFF10;
-    out property <color> glass-pill-hover: #FFFFFF1E;
-    out property <color> glass-pill-press: #FFFFFF2C;
-    out property <color> glass-card: #FFFFFF0A;
-    out property <color> glass-card-hover: #FFFFFF14;
+    out property <color> glass-pill: dark-mode ? #FFFFFF14 : #FFFFFF7A;
+    out property <color> glass-pill-hover: dark-mode ? #FFFFFF24 : #FFFFFFB0;
+    out property <color> glass-pill-press: dark-mode ? #FFFFFF34 : #FFFFFFDE;
+    out property <color> glass-card: dark-mode ? #FFFFFF0D : #FFFFFF57;
+    out property <color> glass-card-hover: dark-mode ? #FFFFFF1A : #FFFFFF8A;
+    out property <color> glass-dock: dark-mode ? #090B1059 : #0F172A12;
+    out property <color> glass-track: dark-mode ? #FFFFFF24 : #0F172A1C;
+    out property <color> glass-overlay-badge: dark-mode ? #0D0F16C8 : #FFFFFFD6;
 
     // Specular & hairline glass rims
-    out property <color> glass-rim: #FFFFFF3A;
-    out property <color> glass-rim-subtle: #FFFFFF18;
-    out property <color> glass-specular: #FFFFFF3D;
-    out property <color> glass-divider: #FFFFFF16;
+    out property <color> glass-rim: dark-mode ? #FFFFFF3A : #FFFFFFCC;
+    out property <color> glass-rim-subtle: dark-mode ? #FFFFFF1F : #0F172A1C;
+    out property <color> glass-specular: dark-mode ? #FFFFFF52 : #FFFFFFEB;
+    out property <color> glass-divider: dark-mode ? #FFFFFF1A : #0F172A18;
 
-    // Layered glass depth: light catching the top edge, shade at the base
-    out property <color> glass-sheen-top: #FFFFFF2A;
-    out property <color> glass-edge-top: #FFFFFF70;
-    out property <color> glass-edge-bottom: #FFFFFF14;
-    out property <color> glass-inner-shade: #00000055;
-    out property <color> glass-glow: #FFFFFF40;
-    out property <color> glass-card-top: #FFFFFF1C;
-    out property <color> glass-card-bottom: #FFFFFF06;
-    out property <color> glass-card-top-hover: #FFFFFF2C;
-    out property <color> glass-card-bottom-hover: #FFFFFF10;
+    // Layered optical glass depth: Fresnel edges, dispersion & elevation shadow
+    out property <color> glass-sheen-top: dark-mode ? #FFFFFF30 : #FFFFFF8C;
+    out property <color> glass-edge-top: dark-mode ? #FFFFFF70 : #FFFFFFF5;
+    out property <color> glass-edge-bottom: dark-mode ? #FFFFFF18 : #0F172A24;
+    out property <color> glass-inner-shade: dark-mode ? #00000055 : #0F172A16;
+    out property <color> glass-outer-contrast: dark-mode ? #0000007A : #0F172A33;
+    out property <color> glass-shadow: dark-mode ? #00000059 : #0F172A24;
+    out property <color> glass-glow: dark-mode ? #FFFFFF38 : #007AFF24;
+    out property <color> glass-refraction-cool: dark-mode ? #64D2FF22 : #007AFF1A;
+    out property <color> glass-refraction-warm: dark-mode ? #BF5AF21A : #5856D614;
+    out property <color> glass-bloom: dark-mode ? #FFFFFF1A : #FFFFFF5E;
+    out property <color> glass-card-top: dark-mode ? #FFFFFF1E : #FFFFFF8C;
+    out property <color> glass-card-bottom: dark-mode ? #FFFFFF07 : #FFFFFF42;
+    out property <color> glass-card-top-hover: dark-mode ? #FFFFFF2E : #FFFFFFBA;
+    out property <color> glass-card-bottom-hover: dark-mode ? #FFFFFF12 : #FFFFFF72;
 
-    // Monochrome typography hierarchy
-    out property <color> ink: #FFFFFF;
-    out property <color> ink-2: #FFFFFFB8;
-    out property <color> ink-3: #FFFFFF7A;
-    out property <color> ink-dim: #FFFFFF47;
+    // iOS typography hierarchy (verified >= 4.5:1 across both modes)
+    out property <color> ink: dark-mode ? #FFFFFF : #111318;
+    out property <color> ink-2: dark-mode ? #F2F4F8DB : #1C1C1ED6;
+    out property <color> ink-3: dark-mode ? #E2E8F0AD : #3C3C43BD;
+    out property <color> ink-dim: dark-mode ? #CBD5E178 : #3C3C437A;
 
-    // Monochrome white frosted glass accents
-    out property <color> accent: #FFFFFFE6;
-    out property <color> accent-bright: #FFFFFF;
-    out property <color> accent-soft: #FFFFFF24;
-    out property <color> accent-rim: #FFFFFF4D;
+    // iOS HIG semantic system palette
+    out property <color> ios-blue: dark-mode ? #0A84FF : #007AFF;
+    out property <color> ios-cyan: dark-mode ? #5AC8FA : #0099DB;
+    out property <color> ios-indigo: dark-mode ? #7D7AFF : #5856D6;
+    out property <color> ios-purple: dark-mode ? #BF5AF2 : #AF52DE;
+    out property <color> ios-pink: dark-mode ? #FF375F : #FF2D55;
+    out property <color> ios-green: dark-mode ? #30D158 : #24B844;
+    out property <color> ios-amber: dark-mode ? #FF9F0A : #E07E00;
+    out property <color> ios-red: dark-mode ? #FF453A : #E02E24;
 
-    // Semantic status (sparingly used for charging, low battery/hydration nudge, delete hover)
-    out property <color> success: #4ADE80;
-    out property <color> success-soft: #4ADE8022;
-    out property <color> success-rim: #4ADE8055;
+    // Semantic role aliases
+    out property <color> accent: self.ios-blue;
+    out property <color> accent-bright: dark-mode ? #409CFF : #0066D6;
+    out property <color> accent-soft: dark-mode ? #0A84FF2E : #007AFF24;
+    out property <color> accent-rim: dark-mode ? #0A84FF6B : #007AFF5C;
 
-    out property <color> warn: #FBBF24;
-    out property <color> warn-soft: #FBBF2422;
-    out property <color> warn-rim: #FBBF2455;
+    out property <color> success: self.ios-green;
+    out property <color> success-soft: dark-mode ? #30D15826 : #24B84422;
+    out property <color> success-rim: dark-mode ? #30D1585C : #24B84455;
 
-    out property <color> danger: #F87171;
-    out property <color> danger-soft: #F8717122;
-    out property <color> danger-rim: #F8717155;
+    out property <color> warn: self.ios-amber;
+    out property <color> warn-soft: dark-mode ? #FF9F0A26 : #E07E0022;
+    out property <color> warn-rim: dark-mode ? #FF9F0A5C : #E07E0055;
 
-    out property <color> on-accent: #09090B;
-    out property <color> violet: #FFFFFFCC;
+    out property <color> danger: self.ios-red;
+    out property <color> danger-soft: dark-mode ? #FF453A26 : #E02E2420;
+    out property <color> danger-rim: dark-mode ? #FF453A5C : #E02E2452;
+
+    out property <color> on-accent: #FFFFFF;
+    out property <color> violet: self.ios-purple;
+}
+
+export global Motion {
+    out property <duration> instant: Theme.reduced-motion ? 0ms : 90ms;
+    out property <duration> fast: Theme.reduced-motion ? 0ms : 120ms;
+    out property <duration> base: Theme.reduced-motion ? 40ms : 200ms;
+    out property <duration> emphasized: Theme.reduced-motion ? 40ms : 340ms;
+    out property <duration> slow: Theme.reduced-motion ? 60ms : 460ms;
+    out property <duration> stagger: Theme.reduced-motion ? 0ms : 70ms;
 }

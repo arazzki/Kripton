@@ -1,4 +1,4 @@
-// Kripton — Shared monochrome white frosted glassmorphism UI primitives.
+// Kripton — Shared Dual-Mode iOS Liquid Glass UI primitives.
 
 import { Theme, Motion } from "./theme.slint";
 import {
@@ -23,45 +23,53 @@ import {
 } from "./icons.slint";
 
 // Layered frosted glass card: gradient body, specular top edge, faint base shade,
-// and an optional hover lift with a soft white glow.
+// and an optional hover lift with a soft tinted glow.
 export component GlassSurface inherits Rectangle {
     in property <length> radius: 10px;
     in property <bool> hoverable: false;
     in property <bool> hovered: false;
     in property <bool> active: false;
     in property <bool> show-glow: true;
+    in property <color> tint-color: Theme.accent;
 
     private property <bool> lit: root.active || (root.hoverable && root.hovered);
 
     border-radius: root.radius;
     border-width: 1px;
-    border-color: root.active ? Theme.accent-rim : (root.lit ? Theme.glass-specular : Theme.glass-rim-subtle);
-    background: root.lit
-        ? @linear-gradient(180deg, Theme.glass-card-top-hover 0%, Theme.glass-card-bottom-hover 100%)
-        : @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%);
-    drop-shadow-blur: root.lit && root.show-glow ? 16px : 0px;
-    drop-shadow-color: root.lit && root.show-glow ? #FFFFFF22 : transparent;
+    border-color: root.active
+        ? root.tint-color.with-alpha(Theme.dark-mode ? 0.45 : 0.42)
+        : (root.lit ? Theme.glass-specular : Theme.glass-rim-subtle);
+    background: root.active
+        ? @linear-gradient(180deg, root.tint-color.with-alpha(Theme.dark-mode ? 0.22 : 0.16) 0%, Theme.glass-card-bottom-hover 100%)
+        : (root.lit
+            ? @linear-gradient(180deg, Theme.glass-card-top-hover 0%, Theme.glass-card-bottom-hover 100%)
+            : @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%));
+    drop-shadow-blur: root.lit && root.show-glow ? 14px : 0px;
+    drop-shadow-offset-y: root.lit && root.show-glow ? 2px : 0px;
+    drop-shadow-color: root.lit && root.show-glow
+        ? (root.active ? root.tint-color.with-alpha(Theme.dark-mode ? 0.28 : 0.20) : Theme.glass-shadow)
+        : transparent;
 
-    animate border-color, background, drop-shadow-blur, drop-shadow-color {
+    animate border-color, background, drop-shadow-blur, drop-shadow-offset-y, drop-shadow-color {
         duration: Motion.base;
         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
     }
 
     // Specular top edge
     Rectangle {
-        x: root.radius * (root.lit ? 0.5 : 0.8);
+        x: root.radius * (root.lit ? 0.45 : 0.75);
         y: 1px;
         width: max(0px, parent.width - self.x * 2);
         height: 1px;
         background: @linear-gradient(90deg, transparent 0%, Theme.glass-edge-top 50%, transparent 100%);
-        opacity: root.lit ? 1.0 : 0.6;
+        opacity: root.lit ? 1.0 : 0.65;
         animate x, opacity {
             duration: Motion.base;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
     }
 
-    // Faint base shade gives the slab some thickness
+    // Faint base shade gives the slab depth
     Rectangle {
         x: root.radius;
         y: parent.height - 2px;
@@ -92,7 +100,7 @@ export component GlassPillButton inherits Rectangle {
     private property <color> fg-tint: !root.enabled
         ? Theme.ink-dim
         : (root.active
-            ? (root.accent-color == Theme.accent ? Theme.ink : root.accent-color)
+            ? Theme.on-accent
             : (touch.has-hover ? Theme.ink : Theme.ink-2));
 
     preferred-width: content-layout.preferred-width;
@@ -106,28 +114,27 @@ export component GlassPillButton inherits Rectangle {
         ? Theme.glass-card
         : (root.active
             ? (touch.pressed
-                ? (root.accent-color == Theme.accent ? #FFFFFF34 : root.accent-color.with-alpha(0.24))
+                ? root.accent-color.with-alpha(Theme.dark-mode ? 0.72 : 0.85)
                 : (touch.has-hover
-                    ? (root.accent-color == Theme.accent ? #FFFFFF2C : root.accent-color.with-alpha(0.20))
-                    : (root.accent-color == Theme.accent ? Theme.accent-soft : root.accent-color.with-alpha(0.14))))
+                    ? root.accent-color.with-alpha(Theme.dark-mode ? 0.92 : 0.95)
+                    : root.accent-color.with-alpha(Theme.dark-mode ? 0.80 : 0.88)))
             : (touch.pressed
                 ? Theme.glass-pill-press
                 : (touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill)));
     border-color: !root.enabled
         ? Theme.glass-rim-subtle
         : (root.active
-            ? (root.accent-color == Theme.accent
-                ? (touch.pressed ? #FFFFFF6B : (touch.has-hover ? #FFFFFF5C : Theme.accent-rim))
-                : root.accent-color.with-alpha(touch.pressed ? 0.56 : (touch.has-hover ? 0.50 : 0.40)))
+            ? Theme.glass-edge-top.with-alpha(touch.has-hover ? 0.55 : 0.38)
             : (touch.pressed || touch.has-hover ? Theme.glass-specular : Theme.glass-rim));
-    drop-shadow-blur: (touch.has-hover || root.active) && root.enabled ? 14px : 0px;
+    drop-shadow-blur: (touch.has-hover || root.active) && root.enabled ? 12px : 0px;
+    drop-shadow-offset-y: (touch.has-hover || root.active) && root.enabled ? 2px : 0px;
     drop-shadow-color: !root.enabled
         ? transparent
         : (root.active
-            ? (root.accent-color == Theme.accent ? Theme.glass-glow : root.accent-color.with-alpha(0.22))
-            : (touch.has-hover ? #FFFFFF26 : transparent));
+            ? root.accent-color.with-alpha(Theme.dark-mode ? 0.34 : 0.26)
+            : (touch.has-hover ? Theme.glass-shadow : transparent));
 
-    animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
+    animate background, border-color, opacity, drop-shadow-blur, drop-shadow-offset-y, drop-shadow-color {
         duration: Motion.base;
         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
     }
@@ -140,13 +147,9 @@ export component GlassPillButton inherits Rectangle {
         y: (touch.pressed && root.enabled) ? 1.5px : 1px;
         width: max(0px, parent.width - self.x * 2);
         height: 1px;
-        background: root.active
-            ? (root.accent-color == Theme.accent
-                ? #FFFFFF.with-alpha(touch.pressed ? 0.16 : 0.34)
-                : root.accent-color.with-alpha(touch.pressed ? 0.14 : 0.28))
-            : #FFFFFF.with-alpha(touch.pressed ? 0.08 : (touch.has-hover ? 0.28 : 0.18));
-        opacity: root.enabled ? 1.0 : 0.35;
-        animate x, y, opacity, background {
+        background: Theme.glass-edge-top;
+        opacity: !root.enabled ? 0.25 : (touch.pressed ? 0.35 : (touch.has-hover ? 0.85 : 0.55));
+        animate x, y, opacity {
             duration: Motion.base;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
@@ -155,11 +158,10 @@ export component GlassPillButton inherits Rectangle {
     Rectangle {
         width: parent.width;
         height: parent.height;
-        y: (touch.pressed && root.enabled) ? 0.5px : 0px;
         background: transparent;
         transform-origin: { x: self.width / 2, y: self.height / 2 };
-        transform-scale: (touch.pressed && root.enabled) ? 0.95 : 1.0;
-        animate y, transform-scale {
+        transform-scale: (touch.pressed && root.enabled) ? 0.94 : ((touch.has-hover && root.enabled) ? 1.02 : 1.0);
+        animate transform-scale {
             duration: touch.pressed ? Motion.instant : Motion.emphasized;
             easing: touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
         }
@@ -285,9 +287,7 @@ export component GlassPillButton inherits Rectangle {
 
             if root.text != "": Text {
                 text: root.text;
-                color: !root.enabled
-                    ? Theme.ink-dim
-                    : (root.active || touch.has-hover ? Theme.ink : Theme.ink-2);
+                color: root.fg-tint;
                 font-size: root.font-size;
                 font-weight: root.font-weight;
                 vertical-alignment: center;
@@ -333,50 +333,49 @@ export component GlassIconButton inherits Rectangle {
     background: !root.enabled
         ? Theme.glass-card
         : (root.danger-hover && touch.pressed
-            ? Theme.danger.with-alpha(0.30)
+            ? Theme.danger.with-alpha(0.32)
             : (root.danger-hover && touch.has-hover
                 ? Theme.danger-soft
                 : (root.active
                     ? (touch.pressed
-                        ? (root.accent-color == Theme.accent ? #FFFFFF34 : root.accent-color.with-alpha(0.24))
+                        ? root.accent-color.with-alpha(0.28)
                         : (touch.has-hover
-                            ? (root.accent-color == Theme.accent ? #FFFFFF2C : root.accent-color.with-alpha(0.20))
-                            : (root.accent-color == Theme.accent ? Theme.accent-soft : root.accent-color.with-alpha(0.14))))
+                            ? root.accent-color.with-alpha(0.24)
+                            : root.accent-color.with-alpha(0.18)))
                     : (touch.pressed
                         ? Theme.glass-pill-press
                         : (touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill)))));
     border-color: !root.enabled
         ? Theme.glass-rim-subtle
         : (root.danger-hover && (touch.has-hover || touch.pressed)
-            ? Theme.danger.with-alpha(0.48)
+            ? Theme.danger.with-alpha(0.54)
             : (root.active
-                ? (root.accent-color == Theme.accent
-                    ? (touch.pressed ? #FFFFFF6B : (touch.has-hover ? #FFFFFF5C : Theme.accent-rim))
-                    : root.accent-color.with-alpha(touch.pressed ? 0.58 : 0.45))
+                ? root.accent-color.with-alpha(touch.pressed ? 0.65 : 0.50)
                 : (touch.pressed || touch.has-hover ? Theme.glass-specular : Theme.glass-rim)));
-    drop-shadow-blur: (touch.has-hover || root.active) && root.enabled ? 14px : 0px;
+    drop-shadow-blur: (touch.has-hover || root.active) && root.enabled ? 12px : 0px;
+    drop-shadow-offset-y: (touch.has-hover || root.active) && root.enabled ? 2px : 0px;
     drop-shadow-color: !root.enabled
         ? transparent
         : (root.danger-hover && touch.has-hover
-            ? Theme.danger.with-alpha(0.18)
+            ? Theme.danger.with-alpha(0.22)
             : (root.active
-                ? (root.accent-color == Theme.accent ? Theme.glass-glow : root.accent-color.with-alpha(0.22))
-                : (touch.has-hover ? #FFFFFF26 : transparent)));
+                ? root.accent-color.with-alpha(0.26)
+                : (touch.has-hover ? Theme.glass-shadow : transparent)));
 
-    animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
+    animate background, border-color, opacity, drop-shadow-blur, drop-shadow-offset-y, drop-shadow-color {
         duration: Motion.base;
         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
     }
 
     // Top specular glass highlight.
     Rectangle {
-        x: root.radius * (touch.has-hover && root.enabled ? 0.45 : 0.65);
+        x: root.radius * (touch.has-hover && root.enabled ? 0.42 : 0.65);
         y: (touch.pressed && root.enabled) ? 1.5px : 1px;
         width: max(0px, parent.width - self.x * 2);
         height: 1px;
-        background: #FFFFFF.with-alpha(touch.pressed ? 0.08 : (touch.has-hover ? 0.26 : 0.14));
-        opacity: root.enabled ? 1.0 : 0.35;
-        animate x, y, background {
+        background: Theme.glass-edge-top;
+        opacity: !root.enabled ? 0.25 : (touch.pressed ? 0.25 : (touch.has-hover ? 0.78 : 0.45));
+        animate x, y, opacity {
             duration: Motion.base;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
@@ -385,11 +384,10 @@ export component GlassIconButton inherits Rectangle {
     Rectangle {
         width: parent.width;
         height: parent.height;
-        y: (touch.pressed && root.enabled) ? 0.5px : 0px;
         background: transparent;
         transform-origin: { x: self.width / 2, y: self.height / 2 };
-        transform-scale: (touch.pressed && root.enabled) ? 0.92 : 1.0;
-        animate y, transform-scale {
+        transform-scale: (touch.pressed && root.enabled) ? 0.91 : ((touch.has-hover && root.enabled) ? 1.04 : 1.0);
+        animate transform-scale {
             duration: touch.pressed ? Motion.instant : Motion.emphasized;
             easing: touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
         }
@@ -422,12 +420,12 @@ export component BatteryRing inherits Rectangle {
     in property <bool> show-bolt: true;
 
     private property <color> ring-tint: root.charging
-        ? Theme.success
+        ? Theme.ios-green
         : (root.percent <= 20.0
-            ? Theme.warn
+            ? Theme.ios-amber
             : (root.present
                 ? Theme.ink-2
-                : (root.on-ac ? Theme.accent : Theme.ink-2)));
+                : (root.on-ac ? Theme.ios-blue : Theme.ink-2)));
     private property <length> ring-stroke: max(1.8px, root.ring-size * 0.11);
 
     width: root.ring-size;
@@ -443,7 +441,7 @@ export component BatteryRing inherits Rectangle {
         viewbox-width: 18;
         viewbox-height: 18;
         fill: transparent;
-        stroke: Theme.glass-rim;
+        stroke: Theme.glass-track;
         stroke-width: root.ring-stroke;
         stroke-line-cap: round;
         MoveTo { x: 9; y: 1.25; }
@@ -503,7 +501,7 @@ export component BatteryRing inherits Rectangle {
         x: (parent.width - self.width) / 2;
         y: (parent.height - self.height) / 2;
         opacity: clamp(root.bolt-t, 0.0, 1.0);
-        tint: root.present ? Theme.success : Theme.accent-bright;
+        tint: root.present ? Theme.ios-green : Theme.ios-blue;
     }
 }
 
@@ -513,7 +511,8 @@ export component AudioWave inherits Rectangle {
     in property <float> wave-2: 0.0;
     in property <float> wave-3: 0.0;
     in property <float> wave-4: 0.0;
-    in property <color> bar-color: root.active ? Theme.accent : Theme.ink-dim;
+    in property <color> bar-color: root.active ? Theme.ios-pink : Theme.ink-dim;
+    in property <color> bar-color-secondary: root.bar-color;
     in property <length> bar-width: 2.5px;
     in property <length> bar-gap: 2.5px;
     in property <bool> active: true;
@@ -525,10 +524,11 @@ export component AudioWave inherits Rectangle {
 
     private property <float> active-scale: root.active ? 1.0 : 0.0;
     private property <length> travel: max(0px, root.max-height - root.min-height);
+    private property <brush> bar-fill: @linear-gradient(180deg, root.bar-color-secondary 0%, root.bar-color 100%);
 
     animate active-scale {
         duration: Motion.emphasized;
-        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+        easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
     }
 
     width: root.bar-width * 5 + root.bar-gap * 4;
@@ -552,9 +552,8 @@ export component AudioWave inherits Rectangle {
             height: root.min-height + clamp(root.wave-0, 0.0, 1.0) * root.active-scale * root.travel;
             y: (parent.height - self.height) / 2;
             border-radius: root.bar-width / 2;
-            background: root.bar-color;
-            animate background { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate height { duration: Motion.instant; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            background: root.bar-fill;
+            animate height { duration: Motion.instant; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
         }
 
         Rectangle {
@@ -563,9 +562,8 @@ export component AudioWave inherits Rectangle {
             height: root.min-height + clamp(root.wave-1, 0.0, 1.0) * root.active-scale * root.travel;
             y: (parent.height - self.height) / 2;
             border-radius: root.bar-width / 2;
-            background: root.bar-color;
-            animate background { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate height { duration: Motion.instant; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            background: root.bar-fill;
+            animate height { duration: Motion.instant; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
         }
 
         Rectangle {
@@ -574,9 +572,8 @@ export component AudioWave inherits Rectangle {
             height: root.min-height + clamp(root.wave-2, 0.0, 1.0) * root.active-scale * root.travel;
             y: (parent.height - self.height) / 2;
             border-radius: root.bar-width / 2;
-            background: root.bar-color;
-            animate background { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate height { duration: Motion.instant; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            background: root.bar-fill;
+            animate height { duration: Motion.instant; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
         }
 
         Rectangle {
@@ -585,9 +582,8 @@ export component AudioWave inherits Rectangle {
             height: root.min-height + clamp(root.wave-3, 0.0, 1.0) * root.active-scale * root.travel;
             y: (parent.height - self.height) / 2;
             border-radius: root.bar-width / 2;
-            background: root.bar-color;
-            animate background { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate height { duration: Motion.instant; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            background: root.bar-fill;
+            animate height { duration: Motion.instant; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
         }
 
         Rectangle {
@@ -596,9 +592,8 @@ export component AudioWave inherits Rectangle {
             height: root.min-height + clamp(root.wave-4, 0.0, 1.0) * root.active-scale * root.travel;
             y: (parent.height - self.height) / 2;
             border-radius: root.bar-width / 2;
-            background: root.bar-color;
-            animate background { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate height { duration: Motion.instant; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+            background: root.bar-fill;
+            animate height { duration: Motion.instant; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
         }
     }
 }
@@ -621,15 +616,17 @@ export component PlasmaOrb inherits Rectangle {
     height: root.orb-size;
     background: transparent;
 
-    // Soft neutral white outer glow driven by orb-glow + trailing aura-scale.
+    // Adaptive ambient halo visible on both dark obsidian and bright crystal glass.
     Rectangle {
-        width: root.orb-size * 1.42 * root.aura-scale;
+        width: root.orb-size * 1.46 * root.aura-scale;
         height: self.width;
         x: (parent.width - self.width) / 2 + root.orb-offset-x * 0.16;
         y: (parent.height - self.height) / 2 + root.orb-offset-y * 0.16;
         border-radius: self.width / 2;
-        background: @radial-gradient(circle, #FFFFFF22 0%, #FFFFFF0A 52%, transparent 76%);
-        opacity: clamp(root.orb-glow * 0.85, 0.0, 1.0);
+        background: Theme.dark-mode
+            ? @radial-gradient(circle, #64D2FF2E 0%, #7D7AFF14 52%, transparent 76%)
+            : @radial-gradient(circle, #5856D636 0%, #0099DB1A 52%, transparent 76%);
+        opacity: clamp(root.orb-glow * 0.90, 0.0, 1.0);
     }
 
     // Trailing liquid plasma aura layer.
@@ -639,19 +636,19 @@ export component PlasmaOrb inherits Rectangle {
         height: self.width;
         x: (parent.width - self.width) / 2 + root.orb-offset-x * 0.16;
         y: (parent.height - self.height) / 2 + root.orb-offset-y * 0.16;
-        opacity: clamp(root.aura-opacity * 0.72, 0.0, 1.0);
+        opacity: clamp(root.aura-opacity * 0.78, 0.0, 1.0);
         image-fit: contain;
     }
 
     // Hydration reminder: warm amber halo fades in smoothly when water-nudge is active.
     Rectangle {
-        width: root.orb-size * 1.50 * root.aura-scale;
+        width: root.orb-size * 1.54 * root.aura-scale;
         height: self.width;
         x: (parent.width - self.width) / 2 + root.orb-offset-x * 0.16;
         y: (parent.height - self.height) / 2 + root.orb-offset-y * 0.16;
         border-radius: self.width / 2;
-        background: @radial-gradient(circle, #FBBF2458 0%, #FBBF241C 52%, transparent 78%);
-        opacity: root.water-nudge ? clamp(0.62 + 0.30 * root.orb-glow, 0.0, 1.0) : 0.0;
+        background: @radial-gradient(circle, Theme.ios-amber.with-alpha(0.38) 0%, Theme.ios-amber.with-alpha(0.12) 52%, transparent 78%);
+        opacity: root.water-nudge ? clamp(0.65 + 0.30 * root.orb-glow, 0.0, 1.0) : 0.0;
         animate opacity {
             duration: Motion.slow;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
@@ -666,7 +663,7 @@ export component PlasmaOrb inherits Rectangle {
         x: (parent.width - self.width) / 2 + root.orb-offset-x * 0.22;
         y: (parent.height - self.height) / 2 + root.orb-offset-y * 0.22;
         transform-rotation: root.corona-angle;
-        opacity: 0.70 + 0.30 * clamp(root.orb-glow, 0.0, 1.0);
+        opacity: 0.72 + 0.28 * clamp(root.orb-glow, 0.0, 1.0);
         image-fit: contain;
     }
 
