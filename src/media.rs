@@ -532,40 +532,85 @@ pub fn readable_accent(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
     (channel(r), channel(g), channel(b))
 }
 
+const APPLE_MUSIC_FALLBACK_RGB: (u8, u8, u8) = (255, 55, 95);
+
+fn rgb_hue_bucket(r: u8, g: u8, b: u8) -> usize {
+    let rf = r as f32 / 255.0;
+    let gf = g as f32 / 255.0;
+    let bf = b as f32 / 255.0;
+    let max = rf.max(gf).max(bf);
+    let min = rf.min(gf).min(bf);
+    let delta = max - min;
+    if delta <= f32::EPSILON {
+        return 0;
+    }
+    let mut hue = if (max - rf).abs() <= f32::EPSILON {
+        60.0 * (((gf - bf) / delta) % 6.0)
+    } else if (max - gf).abs() <= f32::EPSILON {
+        60.0 * (((bf - rf) / delta) + 2.0)
+    } else {
+        60.0 * (((rf - gf) / delta) + 4.0)
+    };
+    if hue < 0.0 {
+        hue += 360.0;
+    }
+    ((hue / 30.0).floor() as usize).min(11)
+}
+
 fn compute_dominant_color(rgba: &[u8]) -> (u8, u8, u8) {
-    let mut total_r = 0u64;
+    #[derive(Clone, Copy, Default)]
+    struct Bucket {
+        weight: f64,
+        r: f64,
+        g: f64,
+        b: f64,
+    }
 
-    let mut total_g = 0u64;
-
-    let mut total_b = 0u64;
-
-    let mut count = 0u64;
+    let mut buckets = [Bucket::default(); 12];
 
     for chunk in rgba.as_chunks::<4>().0 {
         let (r, g, b, a) = (chunk[0], chunk[1], chunk[2], chunk[3]);
-
-        if a > 128 {
-            let brightness = (r as u32 + g as u32 + b as u32) / 3;
-
-            let diff = (r as i32 - g as i32).abs() + (g as i32 - b as i32).abs();
-
-            if brightness > 30 && brightness < 235 && diff > 15 {
-                total_r += r as u64;
-
-                total_g += g as u64;
-
-                total_b += b as u64;
-
-                count += 1;
-            }
+        if a <= 128 {
+            continue;
         }
+        let max_c = r.max(g).max(b);
+        let min_c = r.min(g).min(b);
+        let chroma = max_c - min_c;
+        if max_c < 36 || min_c > 235 || chroma < 28 {
+            continue;
+        }
+
+        let bucket = &mut buckets[rgb_hue_bucket(r, g, b)];
+        let weight = (chroma as f64) * (0.4 + 0.6 * (max_c as f64 / 255.0));
+        bucket.weight += weight;
+        bucket.r += r as f64 * weight;
+        bucket.g += g as f64 * weight;
+        bucket.b += b as f64 * weight;
     }
 
-    if let Some(r) = total_r.checked_div(count) {
-        (r as u8, (total_g / count) as u8, (total_b / count) as u8)
-    } else {
-        (30, 58, 138)
+    let best = buckets
+        .iter()
+        .filter(|bucket| bucket.weight > 0.0)
+        .max_by(|a, b| a.weight.total_cmp(&b.weight));
+
+    let Some(best) = best else {
+        return APPLE_MUSIC_FALLBACK_RGB;
+    };
+
+    let mut r = (best.r / best.weight) as f32;
+    let mut g = (best.g / best.weight) as f32;
+    let mut b = (best.b / best.weight) as f32;
+
+    // Ensure dark jewel tones remain visible when blended into translucent glass.
+    let peak = r.max(g).max(b);
+    if peak > 0.0 && peak < 130.0 {
+        let boost = (130.0 / peak).min(2.2);
+        r = (r * boost).min(255.0);
+        g = (g * boost).min(255.0);
+        b = (b * boost).min(255.0);
     }
+
+    (r.round() as u8, g.round() as u8, b.round() as u8)
 }
 
 fn app_label(aumid: &str) -> String {
@@ -696,5 +741,27 @@ mod tests {
     #[test]
     fn block_on_resolves_ready_future() {
         assert_eq!(block_on(async { 42 }), 42);
+    }
+
+    #[test]
+    fn dominant_color_prefers_vibrant_hue_over_muddy_average() {
+        // 60% vivid cyan + 40% vivid coral-orange: naive RGB average would be muddy grey-teal.
+        let mut rgba = Vec::with_capacity(100 * 4);
+        for idx in 0..100 {
+            if idx < 60 {
+                rgba.extend_from_slice(&[0, 220, 255, 255]);
+            } else {
+                rgba.extend_from_slice(&[255, 80, 30, 255]);
+            }
+        }
+        let (r, g, b) = compute_dominant_color(&rgba);
+        let spread = r.max(g).max(b) - r.min(g).min(b);
+        assert!(
+            spread >= 110,
+            "expected vivid hue rather than muddy average, got ({r}, {g}, {b})"
+        );
+
+        let mono = [180u8, 180, 180, 255].repeat(20);
+        assert_eq!(compute_dominant_color(&mono), (255, 55, 95));
     }
 }

@@ -53,6 +53,7 @@ fn main() -> Result<(), slint::PlatformError> {
         true,
         store.with(|state| state.lyrics_enabled),
         store.with(|state| state.water_tracker.daily_goal_ml),
+        store.with(|state| state.appearance),
     );
     wire_callbacks(&app, &store, tray.clone());
     update_clock(&app);
@@ -79,12 +80,32 @@ fn main() -> Result<(), slint::PlatformError> {
 }
 
 fn apply_persisted_state(app: &AppWindow, store: &StateStore) {
-    let page = store.with(|state| state.page());
+    let (page, lyrics_enabled, appearance) =
+        store.with(|state| (state.page(), state.lyrics_enabled, state.appearance));
     app.set_active_page(page.index() as i32);
     app.set_page_title(page.title().into());
     app.set_page_subtitle(page.subtitle().into());
-    app.set_lyrics_enabled(store.with(|state| state.lyrics_enabled));
-    app.set_build_label(format!("v{} · Sprint 6 · Hardware HUD", env!("CARGO_PKG_VERSION")).into());
+    app.set_lyrics_enabled(lyrics_enabled);
+    app.set_build_label(format!("v{} · iOS Liquid Glass", env!("CARGO_PKG_VERSION")).into());
+    apply_appearance(app, appearance);
+    apply_reduced_motion(app);
+}
+
+pub(crate) fn apply_appearance(app: &AppWindow, mode: state::AppearanceMode) {
+    let dark = system::resolve_dark_mode(mode, system::read_system_dark_mode());
+    let theme = app.global::<Theme>();
+    if theme.get_dark_mode() != dark {
+        theme.set_dark_mode(dark);
+    }
+}
+
+pub(crate) fn apply_reduced_motion(app: &AppWindow) {
+    let reduced = system::read_reduced_motion();
+    window_ext::set_reduced_motion(reduced);
+    let theme = app.global::<Theme>();
+    if theme.get_reduced_motion() != reduced {
+        theme.set_reduced_motion(reduced);
+    }
 }
 
 fn wire_callbacks(app: &AppWindow, store: &StateStore, tray: tray::TrayController) {
