@@ -15,6 +15,12 @@ export component CompactView inherits Rectangle {
     in property <string> clock-text: "00:00";
     in property <bool> water-nudge: false;
 
+    // Now-playing artwork and its dominant colour (album bleed + accent).
+    in property <bool> has-album-art: false;
+    in property <image> album-art;
+    in property <color> glow-color: Theme.accent-music;
+    in property <color> accent-color: Theme.accent-music;
+
     // Living mascot properties
     in property <image> mascot: @image-url("../assets/plasma_core.png");
     in property <image> corona: @image-url("../assets/plasma_corona.png");
@@ -51,6 +57,8 @@ export component CompactView inherits Rectangle {
         || root.wave-2 > 0.02
         || root.wave-3 > 0.02
         || root.wave-4 > 0.02;
+    private property <bool> show-art: root.media-playing && root.has-album-art;
+    private property <color> wave-accent: root.accent-color;
     private property <float> breath-norm: clamp((root.orb-glow - 0.34) / 0.28, 0.0, 1.0);
 
     width: root.notch-width;
@@ -87,6 +95,17 @@ export component CompactView inherits Rectangle {
         background: transparent;
         opacity: root.compact-alpha;
 
+        // Album colour bleeding into the left of the pill while music plays.
+        Rectangle {
+            x: -20px;
+            y: -20px;
+            width: 120px;
+            height: 70px;
+            background: @radial-gradient(circle, root.glow-color.with-alpha(0.45) 0%, transparent 70%);
+            opacity: root.show-art ? 1.0 : 0.0;
+            animate opacity { duration: Motion.slow; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+        }
+
         // Full-width 3-slot layout guarantees clock never overlaps left/right slots
         HorizontalLayout {
             x: 0px;
@@ -119,9 +138,31 @@ export component CompactView inherits Rectangle {
                         height: parent.height;
                         background: transparent;
 
+                        // Album thumbnail replaces the orb while music plays.
+                        Rectangle {
+                            width: 18px;
+                            height: 18px;
+                            y: (parent.height - self.height) / 2;
+                            border-radius: 5px;
+                            border-width: 1px;
+                            border-color: #FFFFFF66;
+                            clip: true;
+                            opacity: root.show-art ? 1.0 : 0.0;
+                            animate opacity { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+
+                            Image {
+                                width: parent.width;
+                                height: parent.height;
+                                source: root.album-art;
+                                image-fit: cover;
+                            }
+                        }
+
                         PlasmaOrb {
                             x: 0px;
                             y: (parent.height - self.height) / 2;
+                            opacity: root.show-art ? 0.0 : 1.0;
+                            animate opacity { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
                             orb-size: 18px;
                             mascot: root.mascot;
                             corona: root.corona;
@@ -138,7 +179,7 @@ export component CompactView inherits Rectangle {
                     }
 
                     Rectangle {
-                        width: root.focus-active ? 42px : 0px;
+                        width: root.focus-active ? 52px : 0px;
                         height: parent.height;
                         background: transparent;
                         clip: true;
@@ -152,11 +193,11 @@ export component CompactView inherits Rectangle {
                             x: 0px;
                             y: (parent.height - self.height) / 2;
                             width: parent.width;
-                            height: 17px;
-                            border-radius: 8.5px;
-                            background: Theme.accent-soft;
+                            height: 18px;
+                            border-radius: 9px;
+                            background: Theme.chip;
                             border-width: root.focus-active ? 1px : 0px;
-                            border-color: Theme.accent-rim;
+                            border-color: Theme.chip-border;
                             opacity: root.focus-active ? 1.0 : 0.0;
                             clip: true;
 
@@ -165,15 +206,28 @@ export component CompactView inherits Rectangle {
                                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
 
-                            Text {
-                                width: parent.width;
-                                height: parent.height;
-                                text: root.focus-remaining;
-                                color: Theme.ink;
-                                font-size: 10px;
-                                font-weight: 600;
-                                horizontal-alignment: center;
-                                vertical-alignment: center;
+                            HorizontalLayout {
+                                alignment: center;
+                                spacing: 4px;
+
+                                // Focus status dot
+                                Rectangle {
+                                    width: 6px;
+                                    height: 6px;
+                                    y: (parent.height - self.height) / 2;
+                                    border-radius: 3px;
+                                    background: Theme.accent-focus;
+                                    drop-shadow-blur: 6px;
+                                    drop-shadow-color: Theme.accent-focus;
+                                }
+
+                                Text {
+                                    text: root.focus-remaining;
+                                    color: Theme.ink;
+                                    font-size: 10.5px;
+                                    font-weight: 600;
+                                    vertical-alignment: center;
+                                }
                             }
                         }
                     }
@@ -247,7 +301,7 @@ export component CompactView inherits Rectangle {
                             bar-gap: 2px;
                             max-height: 11px;
                             min-height: 2.5px;
-                            bar-color: root.audio-active ? Theme.accent : Theme.ink-dim;
+                            bar-color: root.audio-active ? root.wave-accent : Theme.ink-dim;
                             active: root.audio-active;
                             inactive-opacity: 0.72;
                         }

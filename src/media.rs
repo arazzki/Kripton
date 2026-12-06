@@ -498,6 +498,40 @@ fn decode_artwork(bytes: &[u8], generation: u64) -> Option<Artwork> {
     })
 }
 
+/// Turn an album's dominant colour into an accent that stays readable on the
+/// dark glass: HSV value raised to at least 0.75, saturation capped at 0.7,
+/// hue kept.
+pub fn readable_accent(rgb: (u8, u8, u8)) -> (u8, u8, u8) {
+    const MIN_VALUE: f32 = 0.75;
+    const MAX_SATURATION: f32 = 0.7;
+
+    let (r, g, b) = (
+        rgb.0 as f32 / 255.0,
+        rgb.1 as f32 / 255.0,
+        rgb.2 as f32 / 255.0,
+    );
+    let max = r.max(g).max(b);
+    let min = r.min(g).min(b);
+    let original_saturation = if max > 0.0 { (max - min) / max } else { 0.0 };
+    let value = max.max(MIN_VALUE);
+    let saturation = original_saturation.min(MAX_SATURATION);
+    if value == max && saturation == original_saturation {
+        return rgb;
+    }
+
+    // Each channel keeps its position between the minimum and maximum, so the
+    // hue is unchanged while value and saturation move.
+    let new_min = value * (1.0 - saturation);
+    let span = max - min;
+    let channel = |c: f32| {
+        let t = if span > 0.0 { (c - min) / span } else { 0.0 };
+        ((new_min + t * (value - new_min)) * 255.0)
+            .round()
+            .clamp(0.0, 255.0) as u8
+    };
+    (channel(r), channel(g), channel(b))
+}
+
 const APPLE_MUSIC_FALLBACK_RGB: (u8, u8, u8) = (255, 55, 95);
 
 fn rgb_hue_bucket(r: u8, g: u8, b: u8) -> usize {
@@ -633,6 +667,42 @@ pub(crate) fn block_on<F: Future>(future: F) -> F::Output {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn max_channel(c: (u8, u8, u8)) -> u8 {
+        c.0.max(c.1).max(c.2)
+    }
+
+    fn min_channel(c: (u8, u8, u8)) -> u8 {
+        c.0.min(c.1).min(c.2)
+    }
+
+    #[test]
+    fn readable_accent_lifts_dark_covers() {
+        let accent = readable_accent((50, 35, 40));
+        assert!(max_channel(accent) >= 191, "{accent:?} too dark");
+        // Hue keeps its red lean.
+        assert_eq!(max_channel(accent), accent.0, "{accent:?} lost its hue");
+    }
+
+    #[test]
+    fn readable_accent_caps_saturation() {
+        let accent = readable_accent((255, 0, 0));
+        assert!(min_channel(accent) >= 76, "{accent:?} too saturated");
+        assert_eq!(accent.0, 255);
+    }
+
+    #[test]
+    fn readable_accent_keeps_light_soft_colours() {
+        assert_eq!(readable_accent((200, 180, 190)), (200, 180, 190));
+    }
+
+    #[test]
+    fn readable_accent_greys_stay_grey() {
+        let accent = readable_accent((40, 40, 40));
+        assert_eq!(accent.0, accent.1);
+        assert_eq!(accent.1, accent.2);
+        assert!(accent.0 >= 191);
+    }
 
     #[test]
     fn subtitle_skips_empty_parts() {

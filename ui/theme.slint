@@ -1,4 +1,4 @@
-// Kripton — Monochrome White Transparent Glassmorphism design tokens & shared data models.
+// Kripton — Liquid Glass design tokens, motion timings & shared data models.
 //
 // Motion conventions (Slint has no easing property type, so curves are written literally):
 //   standard  cubic-bezier(0.2, 0.0, 0.0, 1.0)    — hover, colour, opacity, most state changes
@@ -36,34 +36,44 @@ export global Theme {
     in-out property <bool> dark-mode: true;
     in-out property <bool> reduced-motion: false;
 
-    // Neutral dark smoked glass surfaces (~73%-84% opacity, zero blue tint)
-    out property <color> glass-top: #1A1A1FB0;
-    out property <color> glass-bottom: #08080ACC;
+    // Stealth filament surface and the battery ring track.
     out property <color> glass-stealth: #0D0D10BA;
-
-    // Inner frosted interactive pills & cards
-    out property <color> glass-pill: #FFFFFF10;
-    out property <color> glass-pill-hover: #FFFFFF1E;
-    out property <color> glass-pill-press: #FFFFFF2C;
-    out property <color> glass-card: #FFFFFF0A;
-    out property <color> glass-card-hover: #FFFFFF14;
-
-    // Specular & hairline glass rims
     out property <color> glass-rim: #FFFFFF3A;
-    out property <color> glass-rim-subtle: #FFFFFF18;
-    out property <color> glass-specular: #FFFFFF3D;
-    out property <color> glass-divider: #FFFFFF16;
 
-    // Layered glass depth: light catching the top edge, shade at the base
-    out property <color> glass-sheen-top: #FFFFFF2A;
-    out property <color> glass-edge-top: #FFFFFF70;
-    out property <color> glass-edge-bottom: #FFFFFF14;
-    out property <color> glass-inner-shade: #00000055;
-    out property <color> glass-glow: #FFFFFF40;
-    out property <color> glass-card-top: #FFFFFF1C;
-    out property <color> glass-card-bottom: #FFFFFF06;
-    out property <color> glass-card-top-hover: #FFFFFF2C;
-    out property <color> glass-card-bottom-hover: #FFFFFF10;
+    // --- Liquid Glass (approved mockup, 2026-12-04) -----------------------
+    // Silhouette fill: light glass when a backdrop blur exists, dense tint otherwise.
+    out property <color> glass-fill-top: #26263057;
+    out property <color> glass-fill-bottom: #0C0C1080;
+    out property <color> tint-fill-top: #1E1E24F2;
+    out property <color> tint-fill-bottom: #0B0B0EF7;
+    // Rim light: the notch hangs from the screen edge, so light catches the
+    // bottom and the sides.
+    out property <color> rim-bottom: #FFFFFF42;
+    out property <color> rim-side: #FFFFFF1F;
+    out property <color> spec-bloom: #FFFFFF1A;
+    // Floating capsule controls
+    out property <color> chip: #FFFFFF17;
+    out property <color> chip-hover: #FFFFFF2B;
+    out property <color> chip-press: #FFFFFF38;
+    out property <color> chip-border: #FFFFFF38;
+    out property <color> chip-highlight: #FFFFFF4D;
+    out property <color> primary: #FFFFFFF2;
+    out property <color> on-primary: #121216;
+    out property <color> primary-glow: #FFFFFF2E;
+    out property <color> lens: #FFFFFF33;
+    out property <color> lens-hover: #FFFFFF14;
+    out property <color> lens-border: #FFFFFF61;
+    out property <color> lens-highlight: #FFFFFF8C;
+    out property <color> well: #00000038;
+    out property <color> well-border: #FFFFFF1A;
+    out property <color> ink-secondary: #FFFFFF9E;
+    // Restrained per-feature accents
+    out property <color> accent-music: #FF8A6B;
+    out property <color> accent-focus: #A29BFF;
+    out property <color> accent-water: #7FDCFF;
+    out property <color> accent-water-deep: #1F8FE0;
+    out property <color> accent-todo: #FFD84D;
+    out property <color> accent-power: #4ADE80;
 
     // Monochrome typography hierarchy
     out property <color> ink: #FFFFFF;
@@ -74,13 +84,9 @@ export global Theme {
     // Monochrome white frosted glass accents
     out property <color> accent: #FFFFFFE6;
     out property <color> accent-bright: #FFFFFF;
-    out property <color> accent-soft: #FFFFFF24;
-    out property <color> accent-rim: #FFFFFF4D;
 
     // Semantic status (sparingly used for charging, low battery/hydration nudge, delete hover)
     out property <color> success: #4ADE80;
-    out property <color> success-soft: #4ADE8022;
-    out property <color> success-rim: #4ADE8055;
 
     out property <color> warn: #FBBF24;
     out property <color> warn-soft: #FBBF2422;
@@ -91,5 +97,4 @@ export global Theme {
     out property <color> danger-rim: #F8717155;
 
     out property <color> on-accent: #09090B;
-    out property <color> violet: #FFFFFFCC;
 }
