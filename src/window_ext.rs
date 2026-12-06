@@ -62,6 +62,7 @@ pub const WAKE_STRIP_H: f32 = 6.0;
 const LIVING_EVERY: u64 = 3; // Fallback living cadence (~20 fps) during deep idle Stealth.
 const MEDIA_POLL_INTERVAL: Duration = Duration::from_millis(250);
 const POWER_POLL_INTERVAL: Duration = Duration::from_millis(250);
+const THEME_POLL_INTERVAL: Duration = Duration::from_secs(2);
 const COLLAPSE_REVEAL_WIDTH: f32 = 320.0;
 const MIN_NOTCH_WIDTH: f32 = 16.0;
 const MIN_NOTCH_HEIGHT: f32 = 2.0;
@@ -76,6 +77,8 @@ thread_local! {
     static HOVER_LOCKED_UNTIL_LEAVE: Cell<bool> = const { Cell::new(false) };
     /// Whether the default render endpoint currently has audible output.
     static MEDIA_ACTIVE: Cell<bool> = const { Cell::new(false) };
+    /// Mirrors Windows Accessibility "Animation effects" preference.
+    static REDUCED_MOTION: Cell<bool> = const { Cell::new(false) };
     /// Animated notch geometry. Shared by every mode transition so a target
     /// change mid-flight reverses the spring instead of snapping.
     static MORPH: RefCell<Morph> = RefCell::new(Morph::new());
@@ -393,6 +396,10 @@ pub fn media_active() -> bool {
     MEDIA_ACTIVE.with(Cell::get)
 }
 
+pub fn set_reduced_motion(enabled: bool) {
+    REDUCED_MOTION.with(|flag| flag.set(enabled));
+}
+
 /// Triggers a page entrance: snap to `0.0` (offset + transparent), then animate to `1.0`
 /// one frame later so the new page slides and fades in fully.
 pub fn trigger_page_transition(app: &AppWindow) {
@@ -534,6 +541,8 @@ struct Runtime {
     tray: TrayController,
     hud: HudState,
     last_power_poll: Instant,
+    last_theme_poll: Instant,
+    appearance: crate::state::AppearanceMode,
     power: PowerSnapshot,
     window_visible: bool,
 }
@@ -550,7 +559,7 @@ fn install_runtime(
     headphone: HeadphoneWatcher,
 ) {
     let weak = app.as_weak();
-    let (focus_minutes, water_seed, todos) = store.with(|state| {
+    let (focus_minutes, water_seed, todos, appearance) = store.with(|state| {
         (
             state.focus_timer.default_minutes,
             (
@@ -559,6 +568,7 @@ fn install_runtime(
                 state.water_tracker.last_drink_timestamp,
             ),
             state.todos.clone(),
+            state.appearance,
         )
     });
     let runtime = Rc::new(RefCell::new(Runtime {
@@ -606,6 +616,8 @@ fn install_runtime(
         tray,
         hud: HudState::new(),
         last_power_poll: Instant::now(),
+        last_theme_poll: Instant::now(),
+        appearance,
         power: PowerSnapshot::from_battery(&crate::system::read_battery()),
         window_visible: true,
     }));
@@ -656,6 +668,15 @@ fn install_runtime(
 
         // Headphone/charging HUDs and the 250 ms power probe.
         update_hardware_hud(&app, &mut runtime, now);
+
+        // Keep Auto Dark/Light theme and Reduced Motion synced with Windows.
+        if now.duration_since(runtime.last_theme_poll) >= THEME_POLL_INTERVAL {
+            runtime.last_theme_poll = now;
+            crate::apply_reduced_motion(&app);
+            if runtime.appearance == crate::state::AppearanceMode::Auto {
+                crate::apply_appearance(&app, runtime.appearance);
+            }
+        }
 
         // Keep music state fresh even while the notch is collapsed: Closed
         // mode depends on it and hover-open must already show the right track.
@@ -864,6 +885,18 @@ fn drain_tray_actions(app: &AppWindow, runtime: &mut Runtime, overlay: OverlayWi
                     .update(|state| state.water_tracker.daily_goal_ml = goal);
                 runtime.tray.set_water_goal(goal);
                 sync_water_ui(app, runtime);
+            }
+            TrayAction::SetAppearance(mode) => {
+                runtime.appearance = mode;
+                runtime.store.update(|state| state.appearance = mode);
+                runtime.tray.set_appearance(mode);
+                crate::apply_appearance(app, mode);
+            }
+            TrayAction::SystemThemeChanged => {
+                crate::apply_reduced_motion(app);
+                if runtime.appearance == crate::state::AppearanceMode::Auto {
+                    crate::apply_appearance(app, runtime.appearance);
+                }
             }
             TrayAction::RefreshTaskbar => {
                 overlay.hide_from_taskbar();

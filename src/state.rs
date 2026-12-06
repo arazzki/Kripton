@@ -154,11 +154,21 @@ pub struct TodoItem {
     pub completed: bool,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum AppearanceMode {
+    #[default]
+    Auto,
+    Dark,
+    Light,
+}
+
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct PersistedState {
     pub active_page: u8,
     pub lyrics_enabled: bool,
+    pub appearance: AppearanceMode,
     pub focus_timer: FocusTimerState,
     pub water_tracker: WaterTrackerState,
     pub shelf_items: Vec<ShelfItem>,
@@ -337,5 +347,25 @@ mod tests {
         assert!(NotchMode::DeviceHud.is_hud());
         assert!(NotchMode::ChargingHud.is_hud());
         assert!(!NotchMode::Expanded.is_hud());
+    }
+
+    #[test]
+    fn appearance_defaults_to_auto_and_round_trips() {
+        let legacy: PersistedState = serde_json::from_str("{}").unwrap();
+        assert_eq!(legacy.appearance, AppearanceMode::Auto);
+
+        for mode in [
+            AppearanceMode::Auto,
+            AppearanceMode::Dark,
+            AppearanceMode::Light,
+        ] {
+            let state = PersistedState {
+                appearance: mode,
+                ..Default::default()
+            };
+            let json = serde_json::to_string(&state).unwrap();
+            let decoded: PersistedState = serde_json::from_str(&json).unwrap();
+            assert_eq!(decoded.appearance, mode);
+        }
     }
 }

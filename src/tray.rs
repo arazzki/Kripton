@@ -11,7 +11,7 @@ use std::{
     mem::size_of,
     os::windows::ffi::OsStrExt,
     sync::{
-        atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering},
+        atomic::{AtomicBool, AtomicIsize, AtomicU32, AtomicU8, Ordering},
         Arc, Mutex, OnceLock,
     },
     thread,
@@ -34,11 +34,13 @@ use windows::{
                 SetForegroundWindow, TrackPopupMenu, TranslateMessage, IDI_APPLICATION, MF_CHECKED,
                 MF_POPUP, MF_SEPARATOR, MF_STRING, MSG, TPM_RIGHTBUTTON, WINDOW_EX_STYLE,
                 WINDOW_STYLE, WM_APP, WM_CLOSE, WM_COMMAND, WM_CONTEXTMENU, WM_DESTROY,
-                WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WNDCLASSW,
+                WM_LBUTTONDBLCLK, WM_NULL, WM_RBUTTONUP, WM_SETTINGCHANGE, WNDCLASSW,
             },
         },
     },
 };
+
+use crate::state::AppearanceMode;
 
 const WM_TRAY_CALLBACK: u32 = WM_APP + 1;
 
@@ -49,6 +51,9 @@ const MENU_WATER_1500: usize = 1100;
 const MENU_WATER_2000: usize = 1101;
 const MENU_WATER_2500: usize = 1102;
 const MENU_WATER_3000: usize = 1103;
+const MENU_THEME_AUTO: usize = 1200;
+const MENU_THEME_DARK: usize = 1201;
+const MENU_THEME_LIGHT: usize = 1202;
 const MENU_QUIT: usize = 1004;
 
 static TRAY: OnceLock<Arc<TrayShared>> = OnceLock::new();
@@ -59,8 +64,26 @@ pub enum TrayAction {
     SetAutostart(bool),
     SetLyrics(bool),
     SetWaterGoal(u32),
+    SetAppearance(AppearanceMode),
+    SystemThemeChanged,
     RefreshTaskbar,
     Quit,
+}
+
+fn encode_appearance(mode: AppearanceMode) -> u8 {
+    match mode {
+        AppearanceMode::Auto => 0,
+        AppearanceMode::Dark => 1,
+        AppearanceMode::Light => 2,
+    }
+}
+
+fn decode_appearance(raw: u8) -> AppearanceMode {
+    match raw {
+        1 => AppearanceMode::Dark,
+        2 => AppearanceMode::Light,
+        _ => AppearanceMode::Auto,
+    }
 }
 
 struct TrayShared {
@@ -68,6 +91,7 @@ struct TrayShared {
     visible: AtomicBool,
     lyrics: AtomicBool,
     water_goal: AtomicU32,
+    appearance: AtomicU8,
     hwnd: AtomicIsize,
     taskbar_created: u32,
 }
@@ -87,13 +111,14 @@ pub struct TrayController {
 }
 
 impl TrayController {
-    pub fn start(visible: bool, lyrics: bool, water_goal: u32) -> Self {
+    pub fn start(visible: bool, lyrics: bool, water_goal: u32, appearance: AppearanceMode) -> Self {
         let taskbar_created = unsafe { RegisterWindowMessageW(w!("TaskbarCreated")) };
         let shared = Arc::new(TrayShared {
             actions: Mutex::new(VecDeque::new()),
             visible: AtomicBool::new(visible),
             lyrics: AtomicBool::new(lyrics),
             water_goal: AtomicU32::new(water_goal),
+            appearance: AtomicU8::new(encode_appearance(appearance)),
             hwnd: AtomicIsize::new(0),
             taskbar_created,
         });
@@ -129,6 +154,12 @@ impl TrayController {
 
     pub fn set_water_goal(&self, goal: u32) {
         self.shared.water_goal.store(goal, Ordering::SeqCst);
+    }
+
+    pub fn set_appearance(&self, appearance: AppearanceMode) {
+        self.shared
+            .appearance
+            .store(encode_appearance(appearance), Ordering::SeqCst);
     }
 
     /// Remove the icon before the process exits. Without `NIM_DELETE` the
@@ -266,6 +297,32 @@ unsafe fn show_menu(hwnd: HWND, shared: &TrayShared) {
         w!("Lyrics"),
     );
 
+    let appearance = decode_appearance(shared.appearance.load(Ordering::SeqCst));
+    let theme_menu = CreatePopupMenu().ok();
+    if let Some(theme) = theme_menu {
+        for (id, label, value) in [
+            (
+                MENU_THEME_AUTO,
+                w!("Auto (Follow Windows)"),
+                AppearanceMode::Auto,
+            ),
+            (MENU_THEME_DARK, w!("iOS Dark Glass"), AppearanceMode::Dark),
+            (
+                MENU_THEME_LIGHT,
+                w!("iOS Light Glass"),
+                AppearanceMode::Light,
+            ),
+        ] {
+            let flags = if appearance == value {
+                MF_STRING | MF_CHECKED
+            } else {
+                MF_STRING
+            };
+            let _ = AppendMenuW(theme, flags, id, label);
+        }
+        let _ = AppendMenuW(menu, MF_POPUP, theme.0 as usize, w!("Appearance"));
+    }
+
     let goal = shared.water_goal.load(Ordering::SeqCst);
     let water_menu = CreatePopupMenu().ok();
     if let Some(water) = water_menu {
@@ -293,6 +350,9 @@ unsafe fn show_menu(hwnd: HWND, shared: &TrayShared) {
     let _ = SetForegroundWindow(hwnd);
     let _ = TrackPopupMenu(menu, TPM_RIGHTBUTTON, point.x, point.y, None, hwnd, None);
     let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+    if let Some(theme) = theme_menu {
+        let _ = DestroyMenu(theme);
+    }
     if let Some(water) = water_menu {
         let _ = DestroyMenu(water);
     }
@@ -304,6 +364,9 @@ unsafe fn handle_command(id: usize, shared: &TrayShared) {
         MENU_TOGGLE => Some(TrayAction::ToggleVisibility),
         MENU_AUTOSTART => Some(TrayAction::SetAutostart(!crate::autostart::is_enabled())),
         MENU_LYRICS => Some(TrayAction::SetLyrics(!shared.lyrics.load(Ordering::SeqCst))),
+        MENU_THEME_AUTO => Some(TrayAction::SetAppearance(AppearanceMode::Auto)),
+        MENU_THEME_DARK => Some(TrayAction::SetAppearance(AppearanceMode::Dark)),
+        MENU_THEME_LIGHT => Some(TrayAction::SetAppearance(AppearanceMode::Light)),
         MENU_WATER_1500 => Some(TrayAction::SetWaterGoal(1500)),
         MENU_WATER_2000 => Some(TrayAction::SetWaterGoal(2000)),
         MENU_WATER_2500 => Some(TrayAction::SetWaterGoal(2500)),
@@ -340,6 +403,10 @@ unsafe extern "system" fn tray_wndproc(
             handle_command(wparam.0 & 0xFFFF, shared);
             LRESULT(0)
         }
+        WM_SETTINGCHANGE => {
+            shared.push(TrayAction::SystemThemeChanged);
+            DefWindowProcW(hwnd, message, wparam, lparam)
+        }
         WM_CLOSE => {
             let _ = DestroyWindow(hwnd);
             LRESULT(0)
@@ -370,6 +437,9 @@ mod tests {
             MENU_TOGGLE,
             MENU_AUTOSTART,
             MENU_LYRICS,
+            MENU_THEME_AUTO,
+            MENU_THEME_DARK,
+            MENU_THEME_LIGHT,
             MENU_WATER_1500,
             MENU_WATER_2000,
             MENU_WATER_2500,
@@ -378,6 +448,17 @@ mod tests {
         ];
         for (index, id) in ids.iter().enumerate() {
             assert!(!ids[..index].contains(id));
+        }
+    }
+
+    #[test]
+    fn appearance_encoding_round_trips() {
+        for mode in [
+            AppearanceMode::Auto,
+            AppearanceMode::Dark,
+            AppearanceMode::Light,
+        ] {
+            assert_eq!(decode_appearance(encode_appearance(mode)), mode);
         }
     }
 }
