@@ -1,4 +1,4 @@
-// Kripton — Stealth filament & Compact/Closed pill view.
+// Kripton — Stealth filament & Compact/Closed pill view (Dual-Mode iOS Liquid Glass).
 
 import { Theme, Motion } from "./theme.slint";
 import { BatteryRing, AudioWave, PlasmaOrb } from "./components.slint";
@@ -14,6 +14,8 @@ export component CompactView inherits Rectangle {
     in property <string> focus-remaining: "25:00";
     in property <string> clock-text: "00:00";
     in property <bool> water-nudge: false;
+    in property <color> music-accent: Theme.ios-pink;
+    in property <color> music-accent-secondary: Theme.ios-indigo;
 
     // Living mascot properties
     in property <image> mascot: @image-url("../assets/plasma_core.png");
@@ -64,17 +66,27 @@ export component CompactView inherits Rectangle {
         background: transparent;
         opacity: root.stealth-alpha;
 
-        // Clean centered 28 x 1.5 px frosted white pill line (grows from 18px as it fades in)
+        // Centered iridescent iOS glass pill filament
         Rectangle {
-            width: 18px + 10px * root.stealth-alpha;
-            height: 1.5px;
+            width: 18px + 12px * root.stealth-alpha;
+            height: 1.8px;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            border-radius: 0.75px;
+            border-radius: 0.9px;
             opacity: 0.72 + 0.28 * root.breath-norm;
             background: root.water-nudge
-                ? @linear-gradient(90deg, transparent 0%, #FBBF24AA 20%, #FDE68AE6 50%, #FBBF24AA 80%, transparent 100%)
-                : @linear-gradient(90deg, transparent 0%, #FFFFFF88 20%, #FFFFFFCC 50%, #FFFFFF88 80%, transparent 100%);
+                ? @linear-gradient(90deg,
+                    transparent 0%,
+                    Theme.ios-amber.with-alpha(0.75) 22%,
+                    Theme.ink.with-alpha(0.92) 50%,
+                    Theme.ios-amber.with-alpha(0.75) 78%,
+                    transparent 100%)
+                : @linear-gradient(90deg,
+                    transparent 0%,
+                    Theme.ios-cyan.with-alpha(0.65) 22%,
+                    Theme.ink.with-alpha(0.88) 50%,
+                    Theme.ios-indigo.with-alpha(0.65) 78%,
+                    transparent 100%);
         }
     }
 
@@ -97,7 +109,7 @@ export component CompactView inherits Rectangle {
             padding-right: 10px;
             spacing: 0px;
 
-            // Left slot: PlasmaOrb + smoothly animating frosted focus countdown pill
+            // Left slot: PlasmaOrb + smoothly animating iOS Indigo focus countdown pill
             Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
@@ -105,9 +117,8 @@ export component CompactView inherits Rectangle {
                 height: parent.height;
                 background: transparent;
 
-                // Emerges outward from the notch centre as the pill widens.
                 HorizontalLayout {
-                    x: (1.0 - root.compact-alpha) * 22px;
+                    x: (1.0 - root.compact-alpha) * 20px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;
@@ -138,14 +149,14 @@ export component CompactView inherits Rectangle {
                     }
 
                     Rectangle {
-                        width: root.focus-active ? 42px : 0px;
+                        width: root.focus-active ? 44px : 0px;
                         height: parent.height;
                         background: transparent;
                         clip: true;
 
                         animate width {
-                            duration: 180ms;
-                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                            duration: Motion.base;
+                            easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
                         }
 
                         Rectangle {
@@ -154,15 +165,15 @@ export component CompactView inherits Rectangle {
                             width: parent.width;
                             height: 17px;
                             border-radius: 8.5px;
-                            background: Theme.accent-soft;
+                            background: Theme.ios-indigo.with-alpha(Theme.dark-mode ? 0.30 : 0.18);
                             border-width: root.focus-active ? 1px : 0px;
-                            border-color: Theme.accent-rim;
+                            border-color: Theme.ios-indigo.with-alpha(Theme.dark-mode ? 0.62 : 0.48);
                             opacity: root.focus-active ? 1.0 : 0.0;
                             clip: true;
 
                             animate opacity {
-                                duration: 180ms;
-                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                duration: Motion.base;
+                                easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
                             }
 
                             Text {
@@ -192,7 +203,7 @@ export component CompactView inherits Rectangle {
                 vertical-alignment: center;
             }
 
-            // Right slot: mini BatteryRing + 5-bar AudioWave
+            // Right slot: mini BatteryRing + 5-bar iOS AudioWave
             Rectangle {
                 horizontal-stretch: 1;
                 min-width: 0px;
@@ -201,7 +212,7 @@ export component CompactView inherits Rectangle {
                 background: transparent;
 
                 HorizontalLayout {
-                    x: (1.0 - root.compact-alpha) * -22px;
+                    x: (1.0 - root.compact-alpha) * -20px;
                     y: 0px;
                     width: parent.width;
                     height: parent.height;
@@ -247,7 +258,8 @@ export component CompactView inherits Rectangle {
                             bar-gap: 2px;
                             max-height: 11px;
                             min-height: 2.5px;
-                            bar-color: root.audio-active ? Theme.accent : Theme.ink-dim;
+                            bar-color: root.audio-active ? root.music-accent : Theme.ink-dim;
+                            bar-color-secondary: root.audio-active ? root.music-accent-secondary : Theme.ink-dim;
                             active: root.audio-active;
                             inactive-opacity: 0.72;
                         }

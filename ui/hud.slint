@@ -1,4 +1,4 @@
-// Kripton — Transient hardware HUD views (Headphone & Charging/Power).
+// Kripton — Transient hardware HUD views (Headphone & Charging/Power, Dual-Mode iOS Liquid Glass).
 
 import { Theme, Motion } from "./theme.slint";
 import { IconHeadphones } from "./icons.slint";
@@ -13,6 +13,8 @@ export component HardwareHudView inherits Rectangle {
     in property <bool> hud-connected: true;
     in property <bool> hud-charging: false;
     in property <string> hud-percent-text: "100%";
+    in property <color> music-accent: Theme.ios-pink;
+    in property <color> music-accent-secondary: Theme.ios-indigo;
 
     // Battery properties for Charging HUD
     in property <bool> battery-present: true;
@@ -38,8 +40,8 @@ export component HardwareHudView inherits Rectangle {
     private property <float> pulse-norm: clamp((root.orb-glow - 0.34) / 0.28, 0.0, 1.0);
     private property <bool> power-active: root.hud-charging || root.battery-charging || (root.battery-on-ac && root.battery-full);
     private property <color> power-tint: root.power-active
-        ? Theme.success
-        : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink);
+        ? Theme.ios-green
+        : (root.battery-percent <= 20.0 ? Theme.ios-amber : Theme.ink);
 
     background: transparent;
     opacity: root.hud-alpha;
@@ -49,9 +51,9 @@ export component HardwareHudView inherits Rectangle {
         width: 268px;
         height: 54px;
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 10px;
+        y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 8px;
         background: transparent;
-        transform-scale: 0.82 + 0.18 * root.hud-alpha;
+        transform-scale: 0.84 + 0.16 * root.hud-alpha;
 
         HorizontalLayout {
             width: parent.width;
@@ -62,7 +64,7 @@ export component HardwareHudView inherits Rectangle {
             padding-bottom: 8px;
             spacing: 10px;
 
-            // Clean 34x34 frosted white glass circle
+            // Frosted 34x34 iOS glass badge with subtle drop shadow & specular top edge
             Rectangle {
                 width: 34px;
                 background: transparent;
@@ -73,12 +75,22 @@ export component HardwareHudView inherits Rectangle {
                     x: 0px;
                     y: (parent.height - self.height) / 2;
                     border-radius: 17px;
-                    background: root.hud-connected ? Theme.glass-pill : Theme.warn-soft;
+                    background: root.hud-connected
+                        ? Theme.ios-blue.with-alpha(Theme.dark-mode ? 0.22 : 0.14)
+                        : Theme.warn-soft;
                     border-width: 1px;
-                    border-color: root.hud-connected ? Theme.glass-rim : Theme.warn-rim;
+                    border-color: root.hud-connected
+                        ? Theme.ios-blue.with-alpha(Theme.dark-mode ? 0.50 : 0.38)
+                        : Theme.warn-rim;
+                    drop-shadow-blur: 10px;
+                    drop-shadow-offset-y: 2px;
+                    drop-shadow-color: root.hud-connected
+                        ? Theme.ios-blue.with-alpha(Theme.dark-mode ? 0.24 : 0.16)
+                        : Theme.warn.with-alpha(0.20);
+
                     animate background, border-color {
-                        duration: 180ms;
-                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                        duration: Motion.base;
+                        easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
                     }
 
                     IconHeadphones {
@@ -86,12 +98,12 @@ export component HardwareHudView inherits Rectangle {
                         height: 17px;
                         x: (parent.width - self.width) / 2;
                         y: (parent.height - self.height) / 2;
-                        tint: root.hud-connected ? Theme.ink : Theme.warn;
+                        tint: root.hud-connected ? Theme.ink : Theme.ios-amber;
                     }
                 }
             }
 
-            // Device title + subtle status indicator
+            // Device title + pulsing status indicator
             VerticalLayout {
                 horizontal-stretch: 1;
                 min-width: 0px;
@@ -122,7 +134,7 @@ export component HardwareHudView inherits Rectangle {
                             x: 0px;
                             y: (parent.height - self.height) / 2;
                             border-radius: 3px;
-                            background: root.hud-connected ? Theme.success : Theme.warn;
+                            background: root.hud-connected ? Theme.ios-green : Theme.ios-amber;
                             opacity: 0.72 + 0.28 * root.pulse-norm;
                         }
                     }
@@ -130,7 +142,7 @@ export component HardwareHudView inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.hud-status;
-                        color: root.hud-connected ? Theme.ink-2 : Theme.warn;
+                        color: root.hud-connected ? Theme.ink-2 : Theme.ios-amber;
                         font-size: 10.5px;
                         font-weight: 500;
                         vertical-alignment: center;
@@ -139,7 +151,7 @@ export component HardwareHudView inherits Rectangle {
                 }
             }
 
-            // Live 5-bar pure white audio visualizer
+            // Live 5-bar iOS audio visualizer
             Rectangle {
                 width: hud-wave.width;
                 background: transparent;
@@ -156,7 +168,8 @@ export component HardwareHudView inherits Rectangle {
                     bar-gap: 2.5px;
                     max-height: 18px;
                     min-height: 3px;
-                    bar-color: root.hud-connected ? Theme.accent : Theme.ink-dim;
+                    bar-color: root.hud-connected ? root.music-accent : Theme.ink-dim;
+                    bar-color-secondary: root.hud-connected ? root.music-accent-secondary : Theme.ink-dim;
                     active: root.hud-connected;
                     inactive-opacity: 0.72;
                 }
@@ -169,9 +182,9 @@ export component HardwareHudView inherits Rectangle {
         width: 256px;
         height: 50px;
         x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 10px;
+        y: (parent.height - self.height) / 2 - (1.0 - root.hud-alpha) * 8px;
         background: transparent;
-        transform-scale: 0.82 + 0.18 * root.hud-alpha;
+        transform-scale: 0.84 + 0.16 * root.hud-alpha;
 
         HorizontalLayout {
             width: parent.width;
@@ -224,8 +237,8 @@ export component HardwareHudView inherits Rectangle {
                     min-width: 0px;
                     text: root.hud-status;
                     color: root.power-active
-                        ? Theme.success
-                        : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink-3);
+                        ? Theme.ios-green
+                        : (root.battery-percent <= 20.0 ? Theme.ios-amber : Theme.ink-3);
                     font-size: 10.5px;
                     font-weight: 500;
                     overflow: TextOverflow.elide;

@@ -1,6 +1,6 @@
-// Kripton — Native Windows living notch shell.
-// Monochrome White Transparent Glassmorphism shell integrating continuous
-// concave-ear geometry, geometry-coupled crossfades, compact/HUD views, and 5 feature pages.
+// Kripton — Native Windows living notch shell (Dual-Mode iOS Liquid Glass).
+// Integrates continuous concave-ear geometry, multi-layer optical refraction,
+// contextual ambient lighting, geometry-coupled crossfades, compact/HUD views, and 5 feature pages.
 
 import { Theme, Motion, ShelfView, TodoView } from "theme.slint";
 import {
@@ -56,7 +56,7 @@ export component AppWindow inherits Window {
     in property <bool> lyrics-loading: false;
     in property <float> lyrics-line-fade: 1.0;
     in property <int> lyrics-revision: 0;
-    in property <color> lyrics-glow-color: #1E3A8A;
+    in property <color> lyrics-glow-color: #FF375F;
 
     // Living mascot
     in property <image> mascot: @image-url("../assets/plasma_core.png");
@@ -190,7 +190,7 @@ export component AppWindow inherits Window {
     private property <float> compact-hud-suppress: root.hud-visible ? 0.0 : 1.0;
     private property <float> expanded-flag-fade: root.expanded ? 1.0 : 0.0;
 
-    animate hud-flag-fade { duration: Motion.base; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+    animate hud-flag-fade { duration: Motion.base; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
     animate compact-hud-suppress { duration: Motion.fast; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
     animate expanded-flag-fade { duration: Motion.fast; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
@@ -223,7 +223,112 @@ export component AppWindow inherits Window {
         || root.wave-3 > 0.02
         || root.wave-4 > 0.02;
 
-    // 1. Continuous height-clamped neutral smoked glass silhouette
+    // --- Dynamic iOS semantic & album-art color derivations -----------------
+    private property <color> music-accent: root.has-album-art ? root.lyrics-glow-color : Theme.ios-pink;
+    private property <color> music-accent-2: root.has-album-art
+        ? root.lyrics-glow-color.mix(Theme.ios-indigo, 0.42)
+        : Theme.ios-indigo;
+    private property <color> page-accent: root.active-page == 0
+        ? root.music-accent
+        : (root.active-page == 1
+            ? (root.focus-celebrate ? Theme.ios-green : Theme.ios-indigo)
+            : (root.active-page == 2
+                ? (root.water-nudge ? Theme.ios-amber : Theme.ios-cyan)
+                : (root.active-page == 3
+                    ? Theme.ios-blue
+                    : ((root.todo-total > 0 && root.todo-done == root.todo-total) ? Theme.ios-green : Theme.ios-blue))));
+    private property <color> ambient-primary: root.hud-visible
+        ? (root.hud-device
+            ? (root.hud-connected ? Theme.ios-blue : Theme.ios-amber)
+            : ((root.hud-charging || root.battery-charging) ? Theme.ios-green : Theme.ios-amber))
+        : (root.expanded
+            ? root.page-accent
+            : (root.media-playing
+                ? root.music-accent
+                : (root.focus-active ? Theme.ios-indigo : Theme.ios-blue)));
+    private property <color> ambient-secondary: root.expanded && root.active-page == 0
+        ? root.music-accent-2
+        : (root.expanded && root.active-page == 1
+            ? (root.focus-celebrate ? Theme.ios-cyan : Theme.ios-purple)
+            : (root.expanded && root.active-page == 2 ? Theme.ios-blue : Theme.ios-purple));
+
+    animate music-accent, music-accent-2, page-accent, ambient-primary, ambient-secondary {
+        duration: Motion.slow;
+        easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    }
+
+    // 0a. Soft ambient bottom contact shadow (single-pass shader gradient, zero GPU re-alloc)
+    Rectangle {
+        x: notch.x - 14px;
+        y: max(0px, notch.height - 9px);
+        width: notch.width + 28px;
+        height: 20px;
+        background: @radial-gradient(circle,
+            Theme.glass-shadow 0%,
+            Theme.glass-shadow.with-alpha(0.18) 46%,
+            transparent 76%);
+        opacity: root.wake-t * 0.92;
+    }
+
+    // 0b. Outer contrast hairline keeps glass edge crisp on pure-white & pitch-black windows
+    Path {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: max(notch.height + 3px, 7px);
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: self.width / 1px;
+        viewbox-height: self.height / 1px;
+        fill: transparent;
+        stroke: Theme.glass-outer-contrast;
+        stroke-width: 1.8px;
+        stroke-line-cap: round;
+
+        MoveTo { x: (notch.x - root.ear-radius) / 1px; y: 0; }
+        ArcTo {
+            radius-x: root.ear-radius / 1px;
+            radius-y: root.ear-radius / 1px;
+            sweep: true;
+            x: notch.x / 1px;
+            y: root.ear-radius / 1px;
+        }
+        LineTo {
+            x: notch.x / 1px;
+            y: (notch.height - root.bottom-radius) / 1px;
+        }
+        ArcTo {
+            radius-x: root.bottom-radius / 1px;
+            radius-y: root.bottom-radius / 1px;
+            sweep: false;
+            x: (notch.x + root.bottom-radius) / 1px;
+            y: notch.height / 1px;
+        }
+        LineTo {
+            x: (notch.x + notch.width - root.bottom-radius) / 1px;
+            y: notch.height / 1px;
+        }
+        ArcTo {
+            radius-x: root.bottom-radius / 1px;
+            radius-y: root.bottom-radius / 1px;
+            sweep: false;
+            x: (notch.x + notch.width) / 1px;
+            y: (notch.height - root.bottom-radius) / 1px;
+        }
+        LineTo {
+            x: (notch.x + notch.width) / 1px;
+            y: root.ear-radius / 1px;
+        }
+        ArcTo {
+            radius-x: root.ear-radius / 1px;
+            radius-y: root.ear-radius / 1px;
+            sweep: true;
+            x: (notch.x + notch.width + root.ear-radius) / 1px;
+            y: 0;
+        }
+    }
+
+    // 1. Continuous height-clamped translucent iOS Liquid Glass silhouette
     Path {
         x: 0px;
         y: 0px;
@@ -235,7 +340,7 @@ export component AppWindow inherits Window {
         viewbox-height: self.height / 1px;
         fill: @linear-gradient(180deg,
             Theme.glass-stealth.mix(Theme.glass-top, root.wake-t) 0%,
-            Theme.glass-stealth.mix(Theme.glass-top.mix(Theme.glass-bottom, 0.5), root.wake-t) 45%,
+            Theme.glass-stealth.mix(Theme.glass-mid, root.wake-t) 48%,
             Theme.glass-stealth.mix(Theme.glass-bottom, root.wake-t) 100%);
         stroke: transparent;
 
@@ -284,67 +389,7 @@ export component AppWindow inherits Window {
         Close {}
     }
 
-    // Crisp 1px white specular glass rim along the free perimeter
-    Path {
-        x: 0px;
-        y: 0px;
-        width: root.width;
-        height: max(notch.height + 2px, 6px);
-        viewbox-x: 0;
-        viewbox-y: 0;
-        viewbox-width: self.width / 1px;
-        viewbox-height: self.height / 1px;
-        fill: transparent;
-        stroke: @linear-gradient(180deg,
-            Theme.glass-rim.mix(Theme.glass-edge-top, root.wake-t) 0%,
-            Theme.glass-rim.mix(Theme.glass-edge-bottom, root.expand-t * 0.6) 100%);
-        stroke-width: 1px;
-        stroke-line-cap: round;
-
-        MoveTo { x: (notch.x - root.ear-radius) / 1px; y: 0; }
-        ArcTo {
-            radius-x: root.ear-radius / 1px;
-            radius-y: root.ear-radius / 1px;
-            sweep: true;
-            x: notch.x / 1px;
-            y: root.ear-radius / 1px;
-        }
-        LineTo {
-            x: notch.x / 1px;
-            y: (notch.height - root.bottom-radius) / 1px;
-        }
-        ArcTo {
-            radius-x: root.bottom-radius / 1px;
-            radius-y: root.bottom-radius / 1px;
-            sweep: false;
-            x: (notch.x + root.bottom-radius) / 1px;
-            y: notch.height / 1px;
-        }
-        LineTo {
-            x: (notch.x + notch.width - root.bottom-radius) / 1px;
-            y: notch.height / 1px;
-        }
-        ArcTo {
-            radius-x: root.bottom-radius / 1px;
-            radius-y: root.bottom-radius / 1px;
-            sweep: false;
-            x: (notch.x + notch.width) / 1px;
-            y: (notch.height - root.bottom-radius) / 1px;
-        }
-        LineTo {
-            x: (notch.x + notch.width) / 1px;
-            y: root.ear-radius / 1px;
-        }
-        ArcTo {
-            radius-x: root.ear-radius / 1px;
-            radius-y: root.ear-radius / 1px;
-            sweep: true;
-            x: (notch.x + notch.width + root.ear-radius) / 1px;
-            y: 0;
-        }
-    }
-
-    // 2. Clipped glass interior, subtle top white sheen & active views
+    // 2. Clipped optical refraction interior, contextual ambient mesh & active views
     notch := Rectangle {
         x: (root.width - self.width) / 2;
         y: 0px;
@@ -353,34 +398,79 @@ export component AppWindow inherits Window {
         background: transparent;
         clip: true;
 
-        // Subtle top white glass sheen
+        // Contextual primary ambient refraction (Album art / Page / HUD tint)
+        Rectangle {
+            x: -parent.width * 0.10;
+            y: parent.height * 0.08;
+            width: parent.width * 0.72;
+            height: parent.height * 1.15;
+            border-radius: self.height / 2;
+            background: @radial-gradient(circle,
+                root.ambient-primary.with-alpha(Theme.dark-mode ? 0.30 : 0.22) 0%,
+                root.ambient-primary.with-alpha(Theme.dark-mode ? 0.09 : 0.06) 48%,
+                transparent 74%);
+            opacity: 0.36 * root.wake-t + 0.64 * root.expand-t;
+        }
+
+        // Contextual secondary chromatic refraction (right-top corner depth)
+        Rectangle {
+            x: parent.width * 0.38;
+            y: -parent.height * 0.22;
+            width: parent.width * 0.70;
+            height: parent.height * 1.05;
+            border-radius: self.height / 2;
+            background: @radial-gradient(circle,
+                root.ambient-secondary.with-alpha(Theme.dark-mode ? 0.24 : 0.16) 0%,
+                root.ambient-secondary.with-alpha(Theme.dark-mode ? 0.07 : 0.04) 46%,
+                transparent 72%);
+            opacity: root.expand-t;
+        }
+
+        // Top glass sheen + chromatic dispersion highlight
         Rectangle {
             x: 2px;
             y: 0px;
             width: max(0px, parent.width - 4px);
-            height: min(parent.height * 0.35, 30px);
+            height: min(parent.height * 0.38, 34px);
             background: @linear-gradient(180deg, Theme.glass-sheen-top 0%, transparent 100%);
             opacity: root.wake-t;
         }
 
-        // Soft central bloom: light pooling inside the glass slab when expanded
+        Rectangle {
+            x: 8px;
+            y: 1px;
+            width: max(0px, parent.width - 16px);
+            height: 1px;
+            background: @linear-gradient(90deg,
+                transparent 0%,
+                Theme.glass-refraction-cool 18%,
+                Theme.glass-edge-top.with-alpha(0.60) 50%,
+                Theme.glass-refraction-warm 82%,
+                transparent 100%);
+            opacity: root.wake-t;
+        }
+
+        // Soft central optical bloom inside expanded glass
         Rectangle {
             x: parent.width * 0.18;
             y: -parent.height * 0.35;
             width: parent.width * 0.64;
             height: parent.height * 0.8;
             border-radius: self.height / 2;
-            background: @radial-gradient(circle, #FFFFFF1E 0%, #FFFFFF0A 45%, transparent 72%);
+            background: @radial-gradient(circle, Theme.glass-bloom 0%, transparent 72%);
             opacity: root.expand-t;
         }
 
-        // Inner base highlight: thin light line along the bottom edge for thickness
+        // Inner base caustic bounce highlight along the lower lip
         Rectangle {
             x: root.bottom-radius + 6px;
             y: parent.height - 2px;
             width: max(0px, parent.width - (root.bottom-radius + 6px) * 2);
             height: 1px;
-            background: @linear-gradient(90deg, transparent 0%, #FFFFFF30 50%, transparent 100%);
+            background: @linear-gradient(90deg,
+                transparent 0%,
+                Theme.glass-edge-top.with-alpha(Theme.dark-mode ? 0.32 : 0.65) 50%,
+                transparent 100%);
             opacity: root.expand-t;
         }
 
@@ -413,6 +503,8 @@ export component AppWindow inherits Window {
             focus-remaining: root.focus-remaining;
             clock-text: root.clock-text;
             water-nudge: root.water-nudge;
+            music-accent: root.music-accent;
+            music-accent-secondary: root.music-accent-2;
             mascot: root.mascot;
             corona: root.corona;
             aura: root.aura;
@@ -453,6 +545,8 @@ export component AppWindow inherits Window {
             hud-connected: root.hud-connected;
             hud-charging: root.hud-charging;
             hud-percent-text: root.hud-percent-text;
+            music-accent: root.music-accent;
+            music-accent-secondary: root.music-accent-2;
             battery-present: root.battery-present;
             battery-on-ac: root.battery-on-ac;
             battery-percent: root.battery-percent;
@@ -475,7 +569,7 @@ export component AppWindow inherits Window {
             width: 476px;
             height: 172px;
             x: (parent.width - self.width) / 2;
-            y: (1.0 - root.expanded-alpha) * -16px;
+            y: (1.0 - root.expanded-alpha) * -14px;
             background: transparent;
             opacity: root.expanded-alpha;
 
@@ -487,9 +581,9 @@ export component AppWindow inherits Window {
             property <float> header-in: self.shown ? 1.0 : 0.0;
             property <float> stage-in: self.shown ? 1.0 : 0.0;
             property <float> dock-in: self.shown ? 1.0 : 0.0;
-            animate header-in { duration: Motion.emphasized; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate stage-in { duration: Motion.emphasized; delay: Motion.stagger; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
-            animate dock-in { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+            animate header-in { duration: Motion.emphasized; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+            animate stage-in { duration: Motion.emphasized; delay: Motion.stagger; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+            animate dock-in { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.34, 1.42, 0.64, 1.0); }
 
             VerticalLayout {
                 width: parent.width;
@@ -531,7 +625,7 @@ export component AppWindow inherits Window {
                     HorizontalLayout {
                         width: parent.width;
                         height: parent.height;
-                        y: (1.0 - shell.header-in) * -10px;
+                        y: (1.0 - shell.header-in) * -8px;
                         opacity: shell.header-in;
                         spacing: 6px;
 
@@ -604,8 +698,8 @@ export component AppWindow inherits Window {
                         if root.battery-present: Text {
                             text: "\{Math.round(root.battery-percent)}%";
                             color: root.battery-charging
-                                ? Theme.success
-                                : (root.battery-percent <= 20.0 ? Theme.warn : Theme.ink-3);
+                                ? Theme.ios-green
+                                : (root.battery-percent <= 20.0 ? Theme.ios-amber : Theme.ink-3);
                             font-size: 10px;
                             font-weight: 600;
                             vertical-alignment: center;
@@ -637,13 +731,14 @@ export component AppWindow inherits Window {
                                 bar-gap: 1.5px;
                                 max-height: 10px;
                                 min-height: 2.5px;
-                                bar-color: root.header-audio-active ? Theme.accent : Theme.ink-dim;
+                                bar-color: root.header-audio-active ? root.music-accent : Theme.ink-dim;
+                                bar-color-secondary: root.header-audio-active ? root.music-accent-2 : Theme.ink-dim;
                                 active: root.header-audio-active;
                                 inactive-opacity: 0.72;
                             }
                         }
 
-                        // Hover-animated Collapse button (20 x 20 px)
+                        // Hover-animated iOS Collapse button (20 x 20 px)
                         Rectangle {
                             width: 20px;
                             height: parent.height;
@@ -664,26 +759,27 @@ export component AppWindow inherits Window {
                                 border-color: collapse-touch.has-hover
                                     ? Theme.glass-specular
                                     : (header-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
-                                opacity: (collapse-touch.has-hover || header-touch.has-hover) ? 1.0 : 0.72;
+                                opacity: (collapse-touch.has-hover || header-touch.has-hover) ? 1.0 : 0.78;
+                                transform-origin: { x: self.width / 2, y: self.height / 2 };
+                                transform-scale: collapse-touch.pressed ? 0.88 : (collapse-touch.has-hover ? 1.06 : 1.0);
+                                drop-shadow-blur: collapse-touch.has-hover ? 10px : 0px;
+                                drop-shadow-color: collapse-touch.has-hover ? Theme.glass-shadow : transparent;
 
-                                drop-shadow-blur: collapse-touch.has-hover ? 14px : 0px;
-                                drop-shadow-color: collapse-touch.has-hover ? #FFFFFF14 : transparent;
                                 animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
                                     duration: Motion.base;
                                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                }
+                                animate transform-scale {
+                                    duration: collapse-touch.pressed ? Motion.instant : Motion.emphasized;
+                                    easing: collapse-touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
                                 }
 
                                 IconChevron {
                                     width: 8px;
                                     height: 5px;
                                     x: (parent.width - self.width) / 2;
-                                    y: (parent.height - self.height) / 2 - (collapse-touch.has-hover ? 1px : 0px);
+                                    y: (parent.height - self.height) / 2;
                                     tint: (collapse-touch.has-hover || header-touch.has-hover) ? Theme.ink : Theme.ink-3;
-
-                                    animate y {
-                                        duration: Motion.emphasized;
-                                        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
-                                    }
                                 }
 
                                 collapse-touch := TouchArea {
@@ -703,20 +799,21 @@ export component AppWindow inherits Window {
                     height: 104px;
                     clip: true;
                     background: transparent;
-
                     opacity: shell.stage-in;
 
                     Rectangle {
-                        x: (1.0 - root.page-fade) * root.page-direction * 32px;
-                        y: (1.0 - shell.stage-in) * 12px;
+                        x: (1.0 - root.page-fade) * root.page-direction * 24px;
+                        y: (1.0 - shell.stage-in) * 10px;
                         width: parent.width;
                         height: parent.height;
                         opacity: root.page-fade;
+                        transform-origin: { x: self.width / 2, y: self.height / 2 };
+                        transform-scale: 0.965 + 0.035 * root.page-fade;
                         background: transparent;
 
-                        animate opacity, x {
+                        animate opacity, x, transform-scale {
                             duration: root.page-fade > 0.5 ? Motion.emphasized : 0ms;
-                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                            easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
                         }
 
                         if root.active-page == 0: MusicPage {
@@ -848,17 +945,19 @@ export component AppWindow inherits Window {
 
                     dock := Rectangle {
                         x: (parent.width - self.width) / 2;
-                        y: (parent.height - self.height) / 2 + (1.0 - shell.dock-in) * 14px;
+                        y: (parent.height - self.height) / 2 + (1.0 - shell.dock-in) * 12px;
                         opacity: clamp(shell.dock-in, 0.0, 1.0);
                         width: 242px;
                         height: 24px;
                         border-radius: 12px;
-                        background: @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%);
+                        background: Theme.glass-dock;
                         border-width: 1px;
                         border-color: Theme.glass-rim-subtle;
+                        drop-shadow-blur: 10px;
+                        drop-shadow-offset-y: 2px;
+                        drop-shadow-color: Theme.glass-shadow;
 
-                        // Liquid highlight pill: leading edge travels fast, trailing edge
-                        // follows slower, so the pill stretches toward the target then settles.
+                        // Liquid highlight pill with leading/trailing stretch & page-semantic tint
                         property <length> pill-target-left: 3px + root.active-page * 38px;
                         property <length> pill-target-right: self.pill-target-left + 84px;
                         property <bool> moving-right: root.page-direction >= 0;
@@ -866,11 +965,11 @@ export component AppWindow inherits Window {
                         property <length> pill-right: self.pill-target-right;
                         animate pill-left {
                             duration: dock.moving-right ? Motion.slow : Motion.fast;
-                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                            easing: cubic-bezier(0.34, 1.42, 0.64, 1.0);
                         }
                         animate pill-right {
                             duration: dock.moving-right ? Motion.fast : Motion.slow;
-                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                            easing: cubic-bezier(0.34, 1.42, 0.64, 1.0);
                         }
 
                         Rectangle {
@@ -879,11 +978,13 @@ export component AppWindow inherits Window {
                             width: max(18px, dock.pill-right - dock.pill-left);
                             height: 18px;
                             border-radius: 9px;
-                            background: @linear-gradient(180deg, #FFFFFF44 0%, #FFFFFF1A 100%);
+                            background: @linear-gradient(180deg,
+                                root.page-accent.with-alpha(Theme.dark-mode ? 0.38 : 0.24) 0%,
+                                root.page-accent.with-alpha(Theme.dark-mode ? 0.20 : 0.14) 100%);
                             border-width: 1px;
-                            border-color: Theme.accent-rim;
-                            drop-shadow-blur: 14px;
-                            drop-shadow-color: #FFFFFF38;
+                            border-color: root.page-accent.with-alpha(Theme.dark-mode ? 0.62 : 0.50);
+                            drop-shadow-blur: 10px;
+                            drop-shadow-color: root.page-accent.with-alpha(Theme.dark-mode ? 0.30 : 0.20);
 
                             // Specular top line on the pill
                             Rectangle {
@@ -891,7 +992,7 @@ export component AppWindow inherits Window {
                                 y: 1px;
                                 width: max(0px, parent.width - 14px);
                                 height: 1px;
-                                background: @linear-gradient(90deg, transparent 0%, #FFFFFF55 50%, transparent 100%);
+                                background: @linear-gradient(90deg, transparent 0%, Theme.glass-edge-top 50%, transparent 100%);
                             }
                         }
 
@@ -908,14 +1009,14 @@ export component AppWindow inherits Window {
                                 border-radius: 9px;
                                 clip: true;
                                 background: root.active-page == page
-                                    ? (tab-touch.pressed ? Theme.accent.with-alpha(0.14) : transparent)
+                                    ? (tab-touch.pressed ? root.page-accent.with-alpha(0.18) : transparent)
                                     : (tab-touch.pressed
                                         ? Theme.glass-pill-press
                                         : (tab-touch.has-hover ? Theme.glass-pill : transparent));
 
                                 animate width {
                                     duration: Motion.emphasized;
-                                    easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                                    easing: cubic-bezier(0.34, 1.42, 0.64, 1.0);
                                 }
                                 animate background {
                                     duration: Motion.base;
@@ -993,8 +1094,8 @@ export component AppWindow inherits Window {
                                         opacity: self.shown ? 1.0 : 0.0;
                                         animate opacity {
                                             duration: Motion.base;
-                                            delay: 60ms;
-                                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                            delay: 40ms;
+                                            easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
                                         }
                                     }
                                 }
@@ -1010,6 +1111,67 @@ export component AppWindow inherits Window {
                     }
                 }
             }
+        }
+    }
+
+    // 3. Directional Fresnel specular glass rim along the free perimeter
+    Path {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: max(notch.height + 2px, 6px);
+        viewbox-x: 0;
+        viewbox-y: 0;
+        viewbox-width: self.width / 1px;
+        viewbox-height: self.height / 1px;
+        fill: transparent;
+        stroke: @linear-gradient(180deg,
+            Theme.glass-rim.mix(Theme.glass-edge-top, root.wake-t) 0%,
+            Theme.glass-rim 54%,
+            Theme.glass-rim-subtle 100%);
+        stroke-width: 1px;
+        stroke-line-cap: round;
+
+        MoveTo { x: (notch.x - root.ear-radius) / 1px; y: 0; }
+        ArcTo {
+            radius-x: root.ear-radius / 1px;
+            radius-y: root.ear-radius / 1px;
+            sweep: true;
+            x: notch.x / 1px;
+            y: root.ear-radius / 1px;
+        }
+        LineTo {
+            x: notch.x / 1px;
+            y: (notch.height - root.bottom-radius) / 1px;
+        }
+        ArcTo {
+            radius-x: root.bottom-radius / 1px;
+            radius-y: root.bottom-radius / 1px;
+            sweep: false;
+            x: (notch.x + root.bottom-radius) / 1px;
+            y: notch.height / 1px;
+        }
+        LineTo {
+            x: (notch.x + notch.width - root.bottom-radius) / 1px;
+            y: notch.height / 1px;
+        }
+        ArcTo {
+            radius-x: root.bottom-radius / 1px;
+            radius-y: root.bottom-radius / 1px;
+            sweep: false;
+            x: (notch.x + notch.width) / 1px;
+            y: (notch.height - root.bottom-radius) / 1px;
+        }
+        LineTo {
+            x: (notch.x + notch.width) / 1px;
+            y: root.ear-radius / 1px;
+        }
+        ArcTo {
+            radius-x: root.ear-radius / 1px;
+            radius-y: root.ear-radius / 1px;
+            sweep: true;
+            x: (notch.x + notch.width + root.ear-radius) / 1px;
+            y: 0;
         }
     }
 }
