@@ -9,23 +9,24 @@ component AdjustMinutePill inherits Rectangle {
     height: 30px;
     background: transparent;
 
-    private property <length> inset: adj-touch.pressed ? 1px : 0px;
-
     Rectangle {
-        x: root.inset;
-        y: root.inset;
-        width: parent.width - root.inset * 2;
-        height: parent.height - root.inset * 2;
+        width: parent.width;
+        height: parent.height;
         border-radius: 9px;
         background: adj-touch.pressed
             ? Theme.glass-pill-press
             : (adj-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
         border-width: 1px;
         border-color: adj-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle;
-        opacity: root.at-limit ? 0.45 : 1.0;
+        opacity: root.at-limit ? 0.42 : 1.0;
+        transform-scale: adj-touch.pressed ? 0.93 : (adj-touch.has-hover ? 1.03 : 1.0);
 
-        animate x, y, width, height, background, border-color, opacity {
-            duration: 160ms;
+        animate transform-scale {
+            duration: Motion.fast;
+            easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+        }
+        animate background, border-color, opacity {
+            duration: Motion.fast;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
@@ -40,7 +41,7 @@ component AdjustMinutePill inherits Rectangle {
             vertical-alignment: center;
 
             animate color {
-                duration: 160ms;
+                duration: Motion.fast;
                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
             }
         }
@@ -76,19 +77,26 @@ export component FocusPage inherits Rectangle {
     private property <[int]> focus-presets: [15, 25, 45, 60];
     private property <int> active-preset-idx: root.focus-minutes == 15 ? 0 : (root.focus-minutes == 25 ? 1 : (root.focus-minutes == 45 ? 2 : (root.focus-minutes == 60 ? 3 : -1)));
     private property <float> display-progress: clamp(root.focus-progress, 0.0, 1.0);
+    private property <color> arc-start: root.focus-celebrate ? Theme.ios-green : Theme.ios-indigo;
+    private property <color> arc-end: root.focus-celebrate ? Theme.ios-cyan : Theme.ios-purple;
 
-    // Staggered page entrance: hero element pops in, then the controls fade up.
+    animate arc-start, arc-end {
+        duration: Motion.base;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    }
+
+    // Staggered page entrance: hero ring glides up with micro-scale, then controls follow.
     private property <bool> entered: false;
     init => {
         root.entered = true;
     }
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;
-    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.42, 0.64, 1.0); }
     animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
     animate display-progress {
-        duration: root.focus-running ? 60ms : 200ms;
+        duration: Theme.reduced-motion ? 0ms : (root.focus-running ? 60ms : 200ms);
         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
     }
 
@@ -101,19 +109,47 @@ export component FocusPage inherits Rectangle {
         padding-bottom: 6px;
         spacing: 14px;
 
-        // Left: 90x90 circular Focus Progress Ring (no radial halo blob)
+        // Left: 90x90 circular iOS Focus Liquid Glass Ring
         Rectangle {
             opacity: clamp(root.enter-0, 0.0, 1.0);
-            transform-scale: 0.78 + 0.22 * root.enter-0;
+            transform-scale: 0.84 + 0.16 * root.enter-0;
             width: 92px;
             background: transparent;
+
+            // Subtle radial aura behind the focus ring
+            Rectangle {
+                width: 92px;
+                height: 92px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: 46px;
+                background: @radial-gradient(circle,
+                    (root.focus-celebrate
+                        ? Theme.ios-green.with-alpha(0.28)
+                        : (root.focus-running
+                            ? Theme.ios-indigo.with-alpha(0.26)
+                            : Theme.ios-indigo.with-alpha(0.08))) 0%,
+                    transparent 72%);
+            }
 
             Rectangle {
                 width: 90px;
                 height: 90px;
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
-                background: transparent;
+                border-radius: 45px;
+                background: root.focus-celebrate
+                    ? Theme.success-soft
+                    : (root.focus-running ? Theme.ios-indigo.with-alpha(0.10) : Theme.glass-card.with-alpha(0.45));
+                border-width: 1px;
+                border-color: root.focus-celebrate
+                    ? Theme.success-rim
+                    : (root.focus-running ? Theme.ios-indigo.with-alpha(0.32) : Theme.glass-rim-subtle);
+
+                animate background, border-color {
+                    duration: Motion.base;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                }
 
                 // Frosted circular track
                 Path {
@@ -124,14 +160,14 @@ export component FocusPage inherits Rectangle {
                     viewbox-width: 88;
                     viewbox-height: 88;
                     fill: transparent;
-                    stroke: #FFFFFF1A;
+                    stroke: Theme.glass-track;
                     stroke-width: 4.5px;
                     MoveTo { x: 44; y: 7; }
                     ArcTo { radius-x: 37; radius-y: 37; large-arc: false; sweep: true; x: 44; y: 81; }
                     ArcTo { radius-x: 37; radius-y: 37; large-arc: false; sweep: true; x: 44; y: 7; }
                 }
 
-                // Pure white progress arc (emerald only during focus-celebrate)
+                // Gradient Indigo->Purple focus arc (Emerald->Cyan on completion)
                 if root.display-progress > 0.002 && root.display-progress < 0.999: progress-arc := Path {
                     private property <float> arc-deg: root.display-progress * 360.0;
                     private property <angle> arc-angle: (self.arc-deg - 90.0) * 1deg;
@@ -145,14 +181,9 @@ export component FocusPage inherits Rectangle {
                     viewbox-width: 88;
                     viewbox-height: 88;
                     fill: transparent;
-                    stroke: root.focus-celebrate ? Theme.success : #FFFFFFE8;
+                    stroke: @linear-gradient(135deg, root.arc-start 0%, root.arc-end 100%);
                     stroke-width: 4.5px;
                     stroke-line-cap: round;
-
-                    animate stroke {
-                        duration: 220ms;
-                        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
-                    }
 
                     MoveTo { x: 44; y: 7; }
                     ArcTo {
@@ -173,7 +204,7 @@ export component FocusPage inherits Rectangle {
                     viewbox-width: 88;
                     viewbox-height: 88;
                     fill: transparent;
-                    stroke: root.focus-celebrate ? Theme.success : #FFFFFFE8;
+                    stroke: @linear-gradient(135deg, root.arc-start 0%, root.arc-end 100%);
                     stroke-width: 4.5px;
                     MoveTo { x: 44; y: 7; }
                     ArcTo { radius-x: 37; radius-y: 37; large-arc: false; sweep: true; x: 44; y: 81; }
@@ -189,7 +220,7 @@ export component FocusPage inherits Rectangle {
 
                     Text {
                         text: root.focus-remaining;
-                        color: #FFFFFF;
+                        color: Theme.ink;
                         font-size: 18.5px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -197,13 +228,15 @@ export component FocusPage inherits Rectangle {
 
                     Text {
                         text: root.focus-running ? "Focusing" : "Ready";
-                        color: root.focus-celebrate ? Theme.success : (root.focus-running ? #FFFFFFD8 : Theme.ink-3);
+                        color: root.focus-celebrate
+                            ? Theme.success
+                            : (root.focus-running ? Theme.ios-indigo : Theme.ink-3);
                         font-size: 9.5px;
                         font-weight: 600;
                         horizontal-alignment: center;
 
                         animate color {
-                            duration: 180ms;
+                            duration: Motion.fast;
                             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
                     }
@@ -222,7 +255,7 @@ export component FocusPage inherits Rectangle {
                 alignment: space-between;
                 spacing: 6px;
 
-                // Top row: session label, plain muted completed count, Reset white glass pill
+                // Top row: session label, muted completed count, Reset glass pill
                 HorizontalLayout {
                     height: 18px;
                     spacing: 8px;
@@ -244,13 +277,13 @@ export component FocusPage inherits Rectangle {
 
                     Text {
                         text: "\{root.focus-completed} done";
-                        color: #FFFFFF80;
+                        color: Theme.ink-3;
                         font-size: 10px;
                         font-weight: 500;
                         vertical-alignment: center;
                     }
 
-                    // Animated Reset white glass pill
+                    // Tactile Reset glass pill
                     Rectangle {
                         y: (parent.height - self.height) / 2;
                         width: 42px;
@@ -261,9 +294,14 @@ export component FocusPage inherits Rectangle {
                             : (reset-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
                         border-width: 1px;
                         border-color: reset-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle;
+                        transform-scale: reset-touch.pressed ? 0.93 : (reset-touch.has-hover ? 1.03 : 1.0);
 
+                        animate transform-scale {
+                            duration: Motion.fast;
+                            easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                        }
                         animate background, border-color {
-                            duration: 160ms;
+                            duration: Motion.fast;
                             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
 
@@ -278,7 +316,7 @@ export component FocusPage inherits Rectangle {
                             vertical-alignment: center;
 
                             animate color {
-                                duration: 160ms;
+                                duration: Motion.fast;
                                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
                         }
@@ -292,7 +330,7 @@ export component FocusPage inherits Rectangle {
                     }
                 }
 
-                // Middle row: Hero frosted white Start/Pause button + -5 / +5 adjust pills
+                // Middle row: iOS Indigo CTA Start / frosted Pause button + -5 / +5 pills
                 HorizontalLayout {
                     height: 30px;
                     spacing: 6px;
@@ -302,22 +340,30 @@ export component FocusPage inherits Rectangle {
                         height: 30px;
                         background: transparent;
 
-                        private property <length> hero-inset: start-touch.pressed ? 1px : 0px;
-
                         Rectangle {
-                            x: parent.hero-inset;
-                            y: parent.hero-inset;
-                            width: parent.width - parent.hero-inset * 2;
-                            height: parent.height - parent.hero-inset * 2;
+                            width: parent.width;
+                            height: parent.height;
                             border-radius: 9px;
                             background: root.focus-running
-                                ? (start-touch.pressed ? #FFFFFF1E : (start-touch.has-hover ? #FFFFFF32 : #FFFFFF20))
-                                : (start-touch.pressed ? #FFFFFF1E : (start-touch.has-hover ? #FFFFFF38 : #FFFFFF28));
+                                ? (start-touch.pressed ? Theme.glass-pill-press : (start-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
+                                : (start-touch.pressed
+                                    ? Theme.ios-indigo.with-alpha(0.76)
+                                    : (start-touch.has-hover ? Theme.ios-indigo : Theme.ios-indigo.with-alpha(0.88)));
                             border-width: 1px;
-                            border-color: start-touch.has-hover ? #FFFFFF60 : #FFFFFF4A;
+                            border-color: root.focus-running
+                                ? (start-touch.has-hover ? Theme.ios-indigo.with-alpha(0.60) : Theme.glass-rim)
+                                : Theme.glass-specular;
+                            drop-shadow-blur: root.focus-running ? 0px : 10px;
+                            drop-shadow-offset-y: 3px;
+                            drop-shadow-color: Theme.ios-indigo.with-alpha(0.30);
+                            transform-scale: start-touch.pressed ? 0.96 : (start-touch.has-hover ? 1.015 : 1.0);
 
-                            animate x, y, width, height, background, border-color {
-                                duration: 160ms;
+                            animate transform-scale {
+                                duration: Motion.fast;
+                                easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                            }
+                            animate background, border-color {
+                                duration: Motion.fast;
                                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
 
@@ -325,11 +371,16 @@ export component FocusPage inherits Rectangle {
                                 width: parent.width;
                                 height: parent.height;
                                 text: root.focus-running ? "Pause session" : "Start focus";
-                                color: #FFFFFF;
+                                color: root.focus-running ? Theme.ink : Theme.on-accent;
                                 font-size: 12px;
                                 font-weight: 600;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
+
+                                animate color {
+                                    duration: Motion.fast;
+                                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                                }
                             }
                         }
 
@@ -358,32 +409,35 @@ export component FocusPage inherits Rectangle {
                     }
                 }
 
-                // Bottom row: Segmented white glass bar ([15, 25, 45, 60]) with sliding pill
+                // Bottom row: iOS UISegmentedControl glass preset bar ([15, 25, 45, 60])
                 seg-bar := Rectangle {
                     height: 26px;
                     border-radius: 9px;
-                    background: Theme.glass-card;
+                    background: Theme.glass-dock;
                     border-width: 1px;
                     border-color: Theme.glass-rim-subtle;
 
-                    // Animated sliding white glass pill
+                    // Elevated sliding iOS glass pill thumb
                     Rectangle {
                         x: 2px + max(root.active-preset-idx, 0) * ((seg-bar.width - 4px) / 4);
                         y: 2px;
                         width: (seg-bar.width - 4px) / 4;
                         height: seg-bar.height - 4px;
                         border-radius: 7px;
-                        background: #FFFFFF24;
+                        background: Theme.glass-pill-hover;
                         border-width: 1px;
-                        border-color: #FFFFFF4A;
+                        border-color: Theme.glass-specular;
+                        drop-shadow-blur: 6px;
+                        drop-shadow-offset-y: 1px;
+                        drop-shadow-color: Theme.glass-shadow;
                         opacity: root.active-preset-idx >= 0 ? 1.0 : 0.0;
 
                         animate x {
-                            duration: 200ms;
-                            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                            duration: Motion.base;
+                            easing: cubic-bezier(0.34, 1.42, 0.64, 1.0);
                         }
                         animate opacity {
-                            duration: 160ms;
+                            duration: Motion.fast;
                             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
                     }
@@ -400,9 +454,14 @@ export component FocusPage inherits Rectangle {
                             background: (root.focus-minutes != preset && preset-touch.has-hover)
                                 ? (preset-touch.pressed ? Theme.glass-pill-hover : Theme.glass-pill)
                                 : transparent;
+                            transform-scale: (root.focus-minutes != preset && preset-touch.pressed) ? 0.94 : 1.0;
 
+                            animate transform-scale {
+                                duration: Motion.fast;
+                                easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                            }
                             animate background {
-                                duration: 160ms;
+                                duration: Motion.fast;
                                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
 
@@ -411,15 +470,15 @@ export component FocusPage inherits Rectangle {
                                 height: parent.height;
                                 text: "\{preset} min";
                                 color: root.focus-minutes == preset
-                                    ? #FFFFFF
+                                    ? Theme.ink
                                     : (preset-touch.has-hover ? Theme.ink : Theme.ink-2);
                                 font-size: 10.5px;
-                                font-weight: 600;
+                                font-weight: root.focus-minutes == preset ? 700 : 600;
                                 horizontal-alignment: center;
                                 vertical-alignment: center;
 
                                 animate color {
-                                    duration: 160ms;
+                                    duration: Motion.fast;
                                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
                             }
