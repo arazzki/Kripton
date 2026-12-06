@@ -21,15 +21,23 @@ export component TodoPage inherits Rectangle {
     background: transparent;
 
     private property <float> completion: root.todo-total > 0 ? clamp(root.todo-done / root.todo-total, 0.0, 1.0) : 0.0;
+    private property <bool> all-done: root.todo-total > 0 && root.todo-done == root.todo-total;
+    private property <color> bar-start: root.all-done ? Theme.ios-green : Theme.ios-blue;
+    private property <color> bar-end: root.all-done ? Theme.ios-cyan : Theme.ios-indigo;
 
-    // Staggered page entrance: hero element pops in, then the controls fade up.
+    animate bar-start, bar-end {
+        duration: Motion.base;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    }
+
+    // Staggered page entrance: task stage pops in, then input bar fades up.
     private property <bool> entered: false;
     init => {
         root.entered = true;
     }
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;
-    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.42, 0.64, 1.0); }
     animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
     VerticalLayout {
@@ -41,7 +49,7 @@ export component TodoPage inherits Rectangle {
         padding-bottom: 2px;
         spacing: 3px;
 
-        // Top row (16px): 46px white progress bar + "{done} / {total} done" + Clear done pill (60x16)
+        // Top row (16px): 46px iOS blue->green progress bar + "{done} / {total} done" + Clear done pill
         HorizontalLayout {
             height: 16px;
             spacing: 8px;
@@ -51,7 +59,7 @@ export component TodoPage inherits Rectangle {
                 width: 46px;
                 height: 5px;
                 border-radius: 2.5px;
-                background: Theme.glass-pill;
+                background: Theme.glass-track;
                 border-width: 1px;
                 border-color: Theme.glass-rim-subtle;
                 clip: true;
@@ -62,12 +70,10 @@ export component TodoPage inherits Rectangle {
                     width: parent.width * root.completion;
                     height: parent.height;
                     border-radius: 2.5px;
-                    background: (root.todo-total > 0 && root.todo-done == root.todo-total)
-                        ? Theme.success
-                        : #FFFFFFE6;
+                    background: @linear-gradient(90deg, root.bar-start 0%, root.bar-end 100%);
 
-                    animate width, background {
-                        duration: 240ms;
+                    animate width {
+                        duration: Motion.emphasized;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
@@ -75,10 +81,15 @@ export component TodoPage inherits Rectangle {
 
             Text {
                 text: "\{root.todo-done} / \{root.todo-total} done";
-                color: Theme.ink-2;
+                color: root.all-done ? Theme.success : Theme.ink-2;
                 font-size: 10px;
                 font-weight: 600;
                 vertical-alignment: center;
+
+                animate color {
+                    duration: Motion.fast;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                }
             }
 
             Rectangle {
@@ -86,7 +97,7 @@ export component TodoPage inherits Rectangle {
                 background: transparent;
             }
 
-            // Animated Clear done white glass pill (60x16)
+            // Animated Clear done glass pill (60x16)
             Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 60px;
@@ -97,12 +108,17 @@ export component TodoPage inherits Rectangle {
                     : ((clear-touch.has-hover && root.todo-done > 0) ? Theme.danger-soft : Theme.glass-pill);
                 border-width: 1px;
                 border-color: (clear-touch.has-hover && root.todo-done > 0)
-                    ? Theme.danger.with-alpha(0.55)
+                    ? Theme.danger.with-alpha(0.60)
                     : Theme.glass-rim-subtle;
                 opacity: root.todo-done > 0 ? 1.0 : 0.36;
+                transform-scale: (clear-touch.pressed && root.todo-done > 0) ? 0.93 : 1.0;
 
+                animate transform-scale {
+                    duration: Motion.fast;
+                    easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                }
                 animate background, border-color, opacity {
-                    duration: 160ms;
+                    duration: Motion.fast;
                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
@@ -117,7 +133,7 @@ export component TodoPage inherits Rectangle {
                     vertical-alignment: center;
 
                     animate color {
-                        duration: 160ms;
+                        duration: Motion.fast;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
@@ -136,7 +152,7 @@ export component TodoPage inherits Rectangle {
         // Scrollable Flickable stage (52px tall -> fits 2 x 26px rows cleanly)
         Rectangle {
             opacity: clamp(root.enter-0, 0.0, 1.0);
-            transform-scale: 0.90 + 0.10 * root.enter-0;
+            transform-scale: 0.92 + 0.08 * root.enter-0;
             height: 52px;
             clip: true;
             background: transparent;
@@ -151,7 +167,7 @@ export component TodoPage inherits Rectangle {
                     width: 16px;
                     height: 13px;
                     x: (parent.width - self.width) / 2;
-                    tint: Theme.ink-dim;
+                    tint: Theme.ios-blue.with-alpha(0.68);
                 }
 
                 Text {
@@ -198,7 +214,7 @@ export component TodoPage inherits Rectangle {
                             private property <length> drag-shift: drag.pressed ? clamp(drag.mouse-y - drag.pressed-y, -34px, 34px) : 0px;
                             private property <bool> row-hovered: row-toggle.has-hover || del-touch.has-hover || drag.has-hover;
 
-                            // Crisp white drop-slot hairline while dragging
+                            // Crisp iOS blue drop-slot hairline while dragging
                             if drag.pressed: Rectangle {
                                 x: 6px;
                                 y: clamp(Math.round((drag.mouse-y - drag.pressed-y) / 26px), -i, max(root.todo-total - 1 - i, 0)) * 26px
@@ -206,7 +222,7 @@ export component TodoPage inherits Rectangle {
                                 width: parent.width - 12px;
                                 height: 2px;
                                 border-radius: 1px;
-                                background: #FFFFFFCC;
+                                background: Theme.ios-blue;
                             }
 
                             // Visual row with live drag-to-reorder vertical shift
@@ -217,15 +233,15 @@ export component TodoPage inherits Rectangle {
                                 height: 24px;
                                 border-radius: 7px;
                                 background: drag.pressed
-                                    ? #FFFFFF24
+                                    ? Theme.ios-blue.with-alpha(0.18)
                                     : (slot.row-hovered ? Theme.glass-card-hover : transparent);
                                 border-width: 1px;
                                 border-color: drag.pressed
-                                    ? #FFFFFF4D
+                                    ? Theme.ios-blue.with-alpha(0.65)
                                     : (slot.row-hovered ? Theme.glass-rim-subtle : transparent);
 
                                 animate background, border-color {
-                                    duration: 160ms;
+                                    duration: Motion.fast;
                                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
 
@@ -255,7 +271,7 @@ export component TodoPage inherits Rectangle {
                                     }
                                 }
 
-                                // Frosted white circular checkbox (#FFFFFFE6 fill + #09090B check)
+                                // iOS Reminders circular checkbox (ios-blue fill + crisp white checkmark)
                                 Rectangle {
                                     x: 20px;
                                     y: (parent.height - self.height) / 2;
@@ -264,20 +280,24 @@ export component TodoPage inherits Rectangle {
                                     border-radius: 7px;
                                     border-width: 1.5px;
                                     border-color: item.completed
-                                        ? #FFFFFFE6
-                                        : (row-toggle.has-hover ? #FFFFFFCC : Theme.ink-3);
-                                    background: item.completed ? #FFFFFFE6 : transparent;
-                                    drop-shadow-blur: item.completed ? 6px : 0px;
-                                    drop-shadow-color: item.completed ? #FFFFFF2A : transparent;
-                                    transform-scale: row-toggle.pressed ? 0.82 : 1.0;
+                                        ? Theme.ios-blue
+                                        : (row-toggle.has-hover ? Theme.ios-blue : Theme.ink-3);
+                                    background: item.completed ? Theme.ios-blue : transparent;
+                                    drop-shadow-blur: 6px;
+                                    drop-shadow-color: item.completed ? Theme.ios-blue.with-alpha(0.36) : transparent;
+                                    transform-scale: row-toggle.pressed
+                                        ? 0.80
+                                        : (row-toggle.has-hover ? 1.08 : 1.0);
 
-                                    animate background, border-color, drop-shadow-blur, drop-shadow-color {
+                                    animate background, border-color, drop-shadow-color {
                                         duration: Motion.base;
                                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
                                     animate transform-scale {
                                         duration: row-toggle.pressed ? Motion.instant : Motion.emphasized;
-                                        easing: row-toggle.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                                        easing: row-toggle.pressed
+                                            ? cubic-bezier(0.2, 0.0, 0.0, 1.0)
+                                            : cubic-bezier(0.34, 1.56, 0.64, 1.0);
                                     }
 
                                     IconCheck {
@@ -285,7 +305,7 @@ export component TodoPage inherits Rectangle {
                                         height: item.completed ? 6.5px : 3px;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
-                                        tint: #09090B;
+                                        tint: Theme.on-accent;
                                         opacity: item.completed ? 1.0 : 0.0;
 
                                         animate opacity {
@@ -312,7 +332,7 @@ export component TodoPage inherits Rectangle {
                                     overflow: TextOverflow.elide;
 
                                     animate color {
-                                        duration: 160ms;
+                                        duration: Motion.fast;
                                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
                                 }
@@ -326,7 +346,7 @@ export component TodoPage inherits Rectangle {
                                     background: Theme.ink-3;
 
                                     animate width {
-                                        duration: 180ms;
+                                        duration: Motion.base;
                                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
                                 }
@@ -339,14 +359,21 @@ export component TodoPage inherits Rectangle {
                                     height: 16px;
                                     border-radius: 8px;
                                     background: del-touch.pressed
-                                        ? Theme.danger.with-alpha(0.32)
+                                        ? Theme.ios-red
                                         : (del-touch.has-hover ? Theme.danger-soft : Theme.glass-pill);
                                     border-width: 1px;
-                                    border-color: del-touch.has-hover ? Theme.danger.with-alpha(0.50) : transparent;
+                                    border-color: del-touch.has-hover ? Theme.danger.with-alpha(0.55) : transparent;
                                     opacity: (row-toggle.has-hover || del-touch.has-hover) ? 1.0 : 0.0;
+                                    transform-scale: del-touch.pressed
+                                        ? 0.88
+                                        : (del-touch.has-hover ? 1.08 : 1.0);
 
+                                    animate transform-scale {
+                                        duration: Motion.fast;
+                                        easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                                    }
                                     animate opacity, background, border-color {
-                                        duration: 160ms;
+                                        duration: Motion.fast;
                                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
 
@@ -355,7 +382,9 @@ export component TodoPage inherits Rectangle {
                                         height: 7px;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
-                                        tint: del-touch.has-hover ? Theme.danger : Theme.ink-2;
+                                        tint: del-touch.pressed
+                                            ? Theme.on-accent
+                                            : (del-touch.has-hover ? Theme.danger : Theme.ink-2);
                                     }
                                 }
                             }
@@ -413,17 +442,19 @@ export component TodoPage inherits Rectangle {
             }
         }
 
-        // Input bar (26px height)
+        // Input bar (26px height) with iOS blue focus glow and active Add pill
         Rectangle {
             opacity: root.enter-1;
             height: 26px;
             border-radius: 8px;
-            background: Theme.glass-card;
+            background: todo-input.has-focus ? Theme.glass-pill-hover : Theme.glass-card;
             border-width: 1px;
-            border-color: todo-input.has-focus ? #FFFFFF4D : Theme.glass-rim-subtle;
+            border-color: todo-input.has-focus ? Theme.ios-blue.with-alpha(0.75) : Theme.glass-rim-subtle;
+            drop-shadow-blur: 10px;
+            drop-shadow-color: todo-input.has-focus ? Theme.ios-blue.with-alpha(0.24) : transparent;
 
-            animate border-color {
-                duration: 160ms;
+            animate background, border-color, drop-shadow-color {
+                duration: Motion.fast;
                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
             }
 
@@ -444,7 +475,7 @@ export component TodoPage inherits Rectangle {
                 y: (parent.height - self.height) / 2;
                 width: 10px;
                 height: 10px;
-                tint: todo-input.has-focus ? #FFFFFF : Theme.ink-3;
+                tint: todo-input.has-focus ? Theme.ios-blue : Theme.ink-3;
             }
 
             if root.todo-draft == "" && !todo-input.has-focus: Text {
@@ -478,7 +509,7 @@ export component TodoPage inherits Rectangle {
                 }
             }
 
-            // Frosted white Add pill (40x18)
+            // Active iOS Blue Add pill (40x18)
             Rectangle {
                 x: parent.width - 44px;
                 y: (parent.height - self.height) / 2;
@@ -486,15 +517,24 @@ export component TodoPage inherits Rectangle {
                 height: 18px;
                 border-radius: 6px;
                 background: root.todo-draft != ""
-                    ? (add-touch.pressed ? #FFFFFF22 : (add-touch.has-hover ? #FFFFFF40 : #FFFFFF2E))
+                    ? (add-touch.pressed
+                        ? Theme.ios-blue.with-alpha(0.75)
+                        : (add-touch.has-hover ? Theme.ios-blue : Theme.ios-blue.with-alpha(0.88)))
                     : (add-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
                 border-width: 1px;
                 border-color: root.todo-draft != ""
-                    ? (add-touch.has-hover ? #FFFFFF68 : #FFFFFF4D)
+                    ? Theme.glass-specular
                     : Theme.glass-rim-subtle;
+                transform-scale: add-touch.pressed
+                    ? 0.92
+                    : ((add-touch.has-hover && root.todo-draft != "") ? 1.04 : 1.0);
 
+                animate transform-scale {
+                    duration: Motion.fast;
+                    easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                }
                 animate background, border-color {
-                    duration: 160ms;
+                    duration: Motion.fast;
                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
@@ -502,14 +542,14 @@ export component TodoPage inherits Rectangle {
                     width: parent.width;
                     height: parent.height;
                     text: "Add";
-                    color: root.todo-draft != "" ? #FFFFFF : Theme.ink-3;
+                    color: root.todo-draft != "" ? Theme.on-accent : Theme.ink-3;
                     font-size: 9.5px;
                     font-weight: 600;
                     horizontal-alignment: center;
                     vertical-alignment: center;
 
                     animate color {
-                        duration: 160ms;
+                        duration: Motion.fast;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
