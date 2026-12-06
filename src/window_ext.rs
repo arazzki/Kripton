@@ -327,6 +327,24 @@ impl OverlayWindow {
     }
 }
 
+fn spring_config_for(
+    mode: NotchMode,
+    target_w: f32,
+    target_h: f32,
+    current_w: f32,
+    current_h: f32,
+) -> SpringConfig {
+    if REDUCED_MOTION.with(Cell::get) {
+        SpringConfig::reduced()
+    } else if mode.is_hud() {
+        SpringConfig::hud()
+    } else if target_h > current_h + 0.5 || target_w > current_w + 0.5 {
+        SpringConfig::expand()
+    } else {
+        SpringConfig::collapse()
+    }
+}
+
 pub fn apply_mode(app: &AppWindow, mode: NotchMode) {
     let (width, height) = mode.size();
     let expanded = matches!(mode, NotchMode::Expanded | NotchMode::Lyrics);
@@ -339,6 +357,13 @@ pub fn apply_mode(app: &AppWindow, mode: NotchMode) {
         }
         let initial = morph.current_mode.is_none();
         morph.current_mode = Some(mode);
+        morph.config = spring_config_for(
+            mode,
+            width,
+            height,
+            morph.width.value(),
+            morph.height.value(),
+        );
         morph.width.set_target(width);
         morph.height.set_target(height);
         if initial {
@@ -1568,7 +1593,7 @@ fn poll_media(app: &AppWindow, runtime: &mut Runtime, now: Instant) {
     if track_changed {
         runtime.track_generation = snapshot.generation;
         app.set_has_album_art(false);
-        app.set_lyrics_glow_color(slint::Color::from_argb_u8(255, 30, 58, 138));
+        app.set_lyrics_glow_color(slint::Color::from_argb_u8(255, 255, 55, 95));
         runtime.seek_grace_until = None;
         runtime.last_synced_line = None;
     }
@@ -1900,5 +1925,23 @@ mod tests {
         assert_eq!(clamp_todo_reorder_target(-1, 26.0, 3), None);
         assert_eq!(clamp_todo_reorder_target(0, 26.0, 0), None);
         assert_eq!(clamp_todo_reorder_target(3, 0.0, 3), None);
+    }
+
+    #[test]
+    fn spring_config_for_selects_contextual_profiles() {
+        REDUCED_MOTION.with(|flag| flag.set(false));
+        let grow = spring_config_for(NotchMode::Expanded, 476.0, 172.0, 260.0, 28.0);
+        assert_eq!(grow.omega, SpringConfig::expand().omega);
+
+        let shrink = spring_config_for(NotchMode::Stealth, 128.0, 4.0, 476.0, 172.0);
+        assert_eq!(shrink.omega, SpringConfig::collapse().omega);
+
+        let hud = spring_config_for(NotchMode::DeviceHud, 268.0, 54.0, 128.0, 4.0);
+        assert_eq!(hud.omega, SpringConfig::hud().omega);
+
+        REDUCED_MOTION.with(|flag| flag.set(true));
+        let reduced = spring_config_for(NotchMode::Expanded, 476.0, 172.0, 260.0, 28.0);
+        assert_eq!(reduced.omega, SpringConfig::reduced().omega);
+        REDUCED_MOTION.with(|flag| flag.set(false));
     }
 }
