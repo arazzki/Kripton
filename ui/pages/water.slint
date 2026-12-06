@@ -9,24 +9,25 @@ component WaterQuickButton inherits Rectangle {
     height: 32px;
     background: transparent;
 
-    private property <length> inset: add-touch.pressed ? 1px : 0px;
-
     Rectangle {
-        x: root.inset;
-        y: root.inset;
-        width: parent.width - root.inset * 2;
-        height: parent.height - root.inset * 2;
+        width: parent.width;
+        height: parent.height;
         border-radius: 9px;
         background: add-touch.pressed
-            ? Theme.glass-pill-press
-            : (add-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill);
+            ? Theme.ios-cyan.with-alpha(0.26)
+            : (add-touch.has-hover ? Theme.ios-cyan.with-alpha(0.15) : Theme.glass-pill);
         border-width: 1px;
         border-color: add-touch.pressed
-            ? #FFFFFF58
-            : (add-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
+            ? Theme.ios-cyan.with-alpha(0.75)
+            : (add-touch.has-hover ? Theme.ios-cyan.with-alpha(0.55) : Theme.glass-rim-subtle);
+        transform-scale: add-touch.pressed ? 0.94 : (add-touch.has-hover ? 1.02 : 1.0);
 
-        animate x, y, width, height, background, border-color {
-            duration: 160ms;
+        animate transform-scale {
+            duration: Motion.fast;
+            easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+        }
+        animate background, border-color {
+            duration: Motion.fast;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
@@ -40,7 +41,7 @@ component WaterQuickButton inherits Rectangle {
                 width: 11px;
                 height: 11px;
                 y: (parent.height - self.height) / 2;
-                tint: add-touch.has-hover ? #FFFFFF : Theme.ink-2;
+                tint: add-touch.has-hover ? Theme.ios-cyan : Theme.ios-blue;
             }
 
             Text {
@@ -51,7 +52,7 @@ component WaterQuickButton inherits Rectangle {
                 vertical-alignment: center;
 
                 animate color {
-                    duration: 160ms;
+                    duration: Motion.fast;
                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
             }
@@ -85,15 +86,23 @@ export component WaterPage inherits Rectangle {
 
     private property <[int]> water-presets: [150, 250, 500];
     private property <float> clamped-progress: clamp(root.water-progress, 0.0, 1.0);
+    private property <bool> goal-reached: root.clamped-progress >= 1.0;
+    private property <color> water-top: root.goal-reached ? Theme.ios-green : Theme.ios-cyan;
+    private property <color> water-bottom: root.goal-reached ? Theme.ios-cyan : Theme.ios-blue;
 
-    // Staggered page entrance: hero element pops in, then the controls fade up.
+    animate water-top, water-bottom {
+        duration: Motion.base;
+        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    }
+
+    // Staggered page entrance: glass vessel pops in, then controls fade up.
     private property <bool> entered: false;
     init => {
         root.entered = true;
     }
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;
-    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.42, 0.64, 1.0); }
     animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
     HorizontalLayout {
@@ -105,12 +114,27 @@ export component WaterPage inherits Rectangle {
         padding-bottom: 4px;
         spacing: 14px;
 
-        // Left: 66x94 frosted glass vessel with crystalline frosted white water
+        // Left: 66x94 iOS Aqua Liquid Glass Vessel with dual animated sine waves
         Rectangle {
             opacity: clamp(root.enter-0, 0.0, 1.0);
-            transform-scale: 0.78 + 0.22 * root.enter-0;
+            transform-scale: 0.84 + 0.16 * root.enter-0;
             width: 70px;
             background: transparent;
+
+            // Unclipped shadow shell behind the clipped vessel
+            Rectangle {
+                width: 66px;
+                height: 94px;
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                border-radius: 13px;
+                background: transparent;
+                drop-shadow-blur: 14px;
+                drop-shadow-offset-y: 4px;
+                drop-shadow-color: root.water-nudge
+                    ? Theme.warn.with-alpha(0.28)
+                    : (root.goal-reached ? Theme.ios-green.with-alpha(0.26) : Theme.ios-cyan.with-alpha(0.22));
+            }
 
             vessel := Rectangle {
                 width: 66px;
@@ -118,26 +142,35 @@ export component WaterPage inherits Rectangle {
                 x: (parent.width - self.width) / 2;
                 y: (parent.height - self.height) / 2;
                 border-radius: 13px;
-                background: #FFFFFF0A;
+                background: Theme.glass-card;
                 border-width: 1px;
-                border-color: #FFFFFF28;
+                border-color: root.water-nudge
+                    ? Theme.warn-rim
+                    : (root.goal-reached ? Theme.success-rim : Theme.glass-rim);
                 clip: true;
 
-                // Animated rising crystalline white water body
+                animate border-color {
+                    duration: Motion.base;
+                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                }
+
+                // Animated rising iOS aqua-cyan water body
                 water-body := Rectangle {
                     x: 0px;
                     width: parent.width;
                     height: root.clamped-progress * parent.height;
                     y: parent.height - self.height;
-                    background: @linear-gradient(180deg, #FFFFFF52 0%, #FFFFFF26 100%);
+                    background: @linear-gradient(180deg,
+                        root.water-top.with-alpha(0.74) 0%,
+                        root.water-bottom.with-alpha(0.56) 100%);
 
                     animate height {
-                        duration: 420ms;
+                        duration: Theme.reduced-motion ? 0ms : 420ms;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
 
-                // Back pure-white sine crest (seam-free above water-body.y)
+                // Back aqua sine crest (seam-free above water-body.y)
                 Path {
                     x: -Math.mod(root.water-phase + 0.45, 1.0) * 66px;
                     y: water-body.y - 8px;
@@ -147,11 +180,11 @@ export component WaterPage inherits Rectangle {
                     viewbox-y: 0;
                     viewbox-width: 132;
                     viewbox-height: 8;
-                    fill: #FFFFFF2A;
+                    fill: root.water-top.with-alpha(0.36);
                     opacity: water-body.height > 1px ? 1.0 : 0.0;
 
                     animate opacity {
-                        duration: 200ms;
+                        duration: Motion.fast;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
@@ -165,7 +198,7 @@ export component WaterPage inherits Rectangle {
                     Close {}
                 }
 
-                // Primary pure-white sine crest right at water-body.y - 6px
+                // Primary aqua sine crest seamlessly joined to water-body top
                 Path {
                     x: -Math.mod(root.water-phase, 1.0) * 66px;
                     y: water-body.y - 6px;
@@ -175,11 +208,11 @@ export component WaterPage inherits Rectangle {
                     viewbox-y: 0;
                     viewbox-width: 132;
                     viewbox-height: 6;
-                    fill: #FFFFFF4A;
+                    fill: root.water-top.with-alpha(0.74);
                     opacity: water-body.height > 1px ? 1.0 : 0.0;
 
                     animate opacity {
-                        duration: 200ms;
+                        duration: Motion.fast;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
@@ -193,14 +226,24 @@ export component WaterPage inherits Rectangle {
                     Close {}
                 }
 
-                // Left specular glass highlight strip
+                // Left vertical glass refraction highlight strip
                 Rectangle {
                     x: 4px;
                     y: 8px;
                     width: 2.5px;
                     height: parent.height - 16px;
                     border-radius: 1.25px;
-                    background: @linear-gradient(180deg, #FFFFFF44 0%, #FFFFFF14 58%, #FFFFFF04 100%);
+                    background: @linear-gradient(180deg, Theme.glass-specular 0%, Theme.glass-edge-top 58%, transparent 100%);
+                }
+
+                // Right vertical glass bounce sheen
+                Rectangle {
+                    x: parent.width - 5.5px;
+                    y: 14px;
+                    width: 1.5px;
+                    height: parent.height - 28px;
+                    border-radius: 0.75px;
+                    background: @linear-gradient(180deg, transparent 0%, Theme.glass-edge-bottom 60%, Theme.glass-edge-top 100%);
                 }
 
                 // Top specular rim accent
@@ -209,25 +252,34 @@ export component WaterPage inherits Rectangle {
                     y: 0px;
                     width: parent.width - 20px;
                     height: 1px;
-                    background: @linear-gradient(90deg, transparent 0%, #FFFFFF36 50%, transparent 100%);
+                    background: @linear-gradient(90deg, transparent 0%, Theme.glass-specular 50%, transparent 100%);
                 }
 
-                // Centered dark-frosted 44x20 percent pill
+                // Bottom caustic aqua reflection
+                Rectangle {
+                    x: 10px;
+                    y: parent.height - 1px;
+                    width: parent.width - 20px;
+                    height: 1px;
+                    background: @linear-gradient(90deg, transparent 0%, root.water-top.with-alpha(0.50) 50%, transparent 100%);
+                }
+
+                // Centered adaptive frosted 44x20 percent pill
                 Rectangle {
                     width: 44px;
                     height: 20px;
                     x: (parent.width - self.width) / 2;
                     y: (parent.height - self.height) / 2;
                     border-radius: 10px;
-                    background: #0A0A0CB0;
+                    background: Theme.glass-overlay-badge;
                     border-width: 1px;
-                    border-color: #FFFFFF33;
+                    border-color: Theme.glass-rim;
 
                     Text {
                         width: parent.width;
                         height: parent.height;
                         text: root.water-percent;
-                        color: #FFFFFF;
+                        color: Theme.ink;
                         font-size: 10.5px;
                         font-weight: 700;
                         horizontal-alignment: center;
@@ -259,14 +311,14 @@ export component WaterPage inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.water-summary;
-                        color: #FFFFFF;
+                        color: Theme.ink;
                         font-size: 16px;
                         font-weight: 600;
                         vertical-alignment: center;
                         overflow: TextOverflow.elide;
                     }
 
-                    // Subtle amber "Sip?" dot + label when water-nudge is active
+                    // Amber "Sip?" dot + label when water-nudge is active
                     if root.water-nudge: HorizontalLayout {
                         y: (parent.height - self.height) / 2;
                         spacing: 4px;
@@ -278,7 +330,9 @@ export component WaterPage inherits Rectangle {
                             y: (parent.height - self.height) / 2;
                             border-radius: 2.5px;
                             background: Theme.warn;
-                            opacity: 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(((animation-tick() / 1s) * 260.0) * 1deg));
+                            opacity: Theme.reduced-motion
+                                ? 1.0
+                                : (0.45 + 0.55 * (0.5 + 0.5 * Math.sin(((animation-tick() / 1s) * 260.0) * 1deg)));
                         }
 
                         Text {
@@ -295,7 +349,7 @@ export component WaterPage inherits Rectangle {
                         background: transparent;
                     }
 
-                    // Undo white glass pill (44x20)
+                    // Undo glass pill (44x20)
                     Rectangle {
                         y: (parent.height - self.height) / 2;
                         width: 44px;
@@ -307,9 +361,16 @@ export component WaterPage inherits Rectangle {
                         border-width: 1px;
                         border-color: (root.water-can-undo && undo-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
                         opacity: root.water-can-undo ? 1.0 : 0.40;
+                        transform-scale: (root.water-can-undo && undo-touch.pressed)
+                            ? 0.93
+                            : ((root.water-can-undo && undo-touch.has-hover) ? 1.03 : 1.0);
 
+                        animate transform-scale {
+                            duration: Motion.fast;
+                            easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                        }
                         animate background, border-color, opacity {
-                            duration: 160ms;
+                            duration: Motion.fast;
                             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
 
@@ -324,7 +385,7 @@ export component WaterPage inherits Rectangle {
                             vertical-alignment: center;
 
                             animate color {
-                                duration: 160ms;
+                                duration: Motion.fast;
                                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
                         }
@@ -363,7 +424,7 @@ export component WaterPage inherits Rectangle {
 
                         Text {
                             text: "\{root.water-current} / \{root.water-goal} ml";
-                            color: root.clamped-progress >= 1.0 ? #FFFFFF : Theme.ink-2;
+                            color: root.goal-reached ? Theme.success : Theme.ink-2;
                             font-size: 9.5px;
                             font-weight: 600;
                             vertical-alignment: center;
@@ -373,7 +434,7 @@ export component WaterPage inherits Rectangle {
                     Rectangle {
                         height: 5px;
                         border-radius: 2.5px;
-                        background: #FFFFFF1A;
+                        background: Theme.glass-track;
                         clip: true;
 
                         Rectangle {
@@ -382,17 +443,17 @@ export component WaterPage inherits Rectangle {
                             width: parent.width * root.clamped-progress;
                             height: parent.height;
                             border-radius: 2.5px;
-                            background: #FFFFFFE0;
+                            background: @linear-gradient(90deg, root.water-top 0%, root.water-bottom 100%);
 
                             animate width {
-                                duration: 380ms;
+                                duration: Theme.reduced-motion ? 0ms : 380ms;
                                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                             }
                         }
                     }
                 }
 
-                // 3 tactile quick-add white frosted glass buttons (32px)
+                // 3 tactile quick-add aqua glass buttons (32px)
                 HorizontalLayout {
                     height: 32px;
                     spacing: 6px;
