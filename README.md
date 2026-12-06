@@ -17,7 +17,7 @@
 
 ---
 
-Terinspirasi oleh **Nusa**, **Kripton** menyulap area tengah atas layar Windows menjadi *living notch* interaktif berbasis fisika pegas dan *monochrome white transparent glassmorphism* — tanpa Electron, WebView2, atau proses latar belakang berat.
+Terinspirasi oleh **Nusa**, **Kripton** menyulap area tengah atas layar Windows menjadi *living notch* interaktif berbasis fisika pegas iOS dan **Dual-Mode Adaptive iOS Liquid Glass** (Dark & Light) — tanpa Electron, WebView2, atau proses latar belakang berat.
 
 ---
 
@@ -31,13 +31,13 @@ Terinspirasi oleh **Nusa**, **Kripton** menyulap area tengah atas layar Windows 
 | **Water Tracker** | Target hidrasi harian (default `2.000 ml`, dapat diubah lewat tray), tombol cepat `+150` / `+250` / `+500 ml`, `Undo`, gelombang cairan ganda, dan pengingat 90 menit. |
 | **File & Folder Shelf** | *OLE drag-and-drop* langsung dari Explorer, carousel hingga 5 item dengan thumbnail gambar, hapus per item (`×`), `Clear`, dan buka via `ShellExecute`. |
 | **Quick To-do** | Input inline, checklist dengan animasi *strikethrough*, *drag-to-reorder* langsung, `Clear done`, dan penyimpanan otomatis. |
-| **Hardware HUD & Tray** | Pop-up otomatis 3 detik saat headphone tersambung/putus (`IMMNotificationClient`) atau status baterai/AC berubah (`GetSystemPowerStatus`), plus ikon System Tray lengkap. |
+| **Hardware HUD & Tray** | Pop-up otomatis 3 detik saat headphone tersambung/putus (`IMMNotificationClient`) atau status baterai/AC berubah (`GetSystemPowerStatus`), sinkronisasi tema Windows Dark/Light + *Reduced Motion*, dan ikon System Tray lengkap (*Appearance*: `Auto`/`Dark`/`Light`). |
 
 ---
 
 ## Tampilan & Dimensi
 
-Kripton memakai tampilan **Monochrome White Transparent Glassmorphism**: bodi kaca gelap transparan netral dengan tombol, tab aktif, *progress bar*, dan *audio wave* bernuansa putih *frosted glass*. Seluruh area di luar kapsul *notch* bersifat tembus pandang dan tembus klik (*click-through*), sehingga tab browser di kiri dan kanan tetap bisa diklik normal.
+Kripton memakai tampilan **Dual-Mode Adaptive iOS Liquid Glass** yang otomatis mengikuti tema Windows Dark/Light (atau dikunci manual via submenu *Appearance* di System Tray): kapsul kaca optik bertingkat dengan *Fresnel rim* terarah, bias kromatik lembut di tepi atas dan kaustik di dasar, ambient glow dinamis yang beradaptasi terhadap sampul album musik serta aksen iOS kontekstual di tiap tab (*Indigo Focus*, *Aqua Water*, *Blue Shelf/Reminders*, *Pink/Crimson Lyrics*), dan dukungan otomatis *Windows Reduced Motion*. Seluruh area di luar kapsul *notch* bersifat tembus pandang dan tembus klik (*click-through*), sehingga tab browser di kiri dan kanan tetap bisa diklik normal.
 
 **Alur transisi (*Smart Adaptive*):**
 - **Idle** (tanpa musik & timer) → menyusut menjadi garis tipis **Stealth** (`128 × 4 px`).
@@ -68,6 +68,7 @@ Kripton memakai tampilan **Monochrome White Transparent Glassmorphism**: bodi ka
 | Drag file/folder dari Explorer ke notch | Membuka halaman `Shelf` dan menambahkan item otomatis |
 | Drag grip titik di sisi kiri baris To-do | Mengubah urutan tugas secara langsung |
 | Klik kanan notch | Keluar dari Kripton (alternatif selain menu System Tray) |
+| Klik kanan System Tray → Appearance | Pilih mode tema `Auto (Follow Windows)`, `Dark Glass`, atau `Light Glass` |
 | Klik di luar area notch | Tembus klik ke aplikasi di bawahnya (`WS_EX_TRANSPARENT`) |
 
 ---
@@ -92,7 +93,7 @@ cargo run
 cargo build --release
 ```
 
-Verifikasi format, lint, dan unit test (**66 test**):
+Verifikasi format, lint, dan unit test (**73 test**):
 
 ```powershell
 cargo fmt --all -- --check
@@ -116,10 +117,10 @@ Kripton memisahkan worker audio/SMTC/OLE ke thread latar belakang agar *UI threa
 src/
 ├── main.rs           # bootstrap Slint, COM STA, timer jam/baterai, wiring callback
 ├── window_ext.rs     # Win32 overlay, hover hysteresis, spring morph loop 60 fps, runtime
-├── spring.rs         # integrator pegas teredam (ζ ≈ 0.72, ω ≈ 17 rad/s)
+├── spring.rs         # integrator pegas teredam kontekstual iOS (expand, collapse, HUD, reduced motion)
 ├── living.rs         # animasi PlasmaOrb, ferrofluid cursor pull, 5-bar spectrum, hysteresis media
-├── state.rs          # NotchMode, Page, persistensi atomik %APPDATA%\Kripton\state.json
-├── media.rs          # worker WinRT SMTC: metadata, artwork, transport, seek, AUMID launcher
+├── state.rs          # NotchMode, Page, AppearanceMode, persistensi atomik %APPDATA%\Kripton\state.json
+├── media.rs          # worker WinRT SMTC: metadata, artwork, chroma-weighted glow, transport, seek
 ├── lyrics.rs         # LRCLIB fetcher, parser LRC, cache memori & disk
 ├── wave.rs           # WASAPI loopback capture & radix-2 FFT 512 titik → 5 pita
 ├── shelf.rs          # OLE IDropTarget (CF_HDROP) & generator thumbnail
@@ -128,17 +129,17 @@ src/
 ├── todo.rs           # operasi CRUD & reorder checklist
 ├── hud.rs            # state machine HUD 3 detik & transisi daya
 ├── headphone.rs      # IMMNotificationClient untuk deteksi headphone default
-├── system.rs         # pembacaan baterai & kalkulasi busur ring
-├── tray.rs           # ikon System Tray & antrean aksi Win32
+├── system.rs         # pembacaan baterai, kalkulasi ring, serta deteksi Dark/Light & Reduced Motion
+├── tray.rs           # ikon System Tray, submenu Appearance, & antrean aksi Win32
 └── autostart.rs      # manajemen HKCU Run key
 
 ui/
-├── appwindow.slint   # siluet notch kontinu, crossfade, header, dan expanding tab dock
-├── theme.slint       # token Monochrome White Transparent Glassmorphism
+├── appwindow.slint   # siluet notch iOS Liquid Glass, ambient glow dinamis, header, dan dock
+├── theme.slint       # token Dual-Mode iOS Liquid Glass (Dark/Light, Motion, & aksen semantik iOS)
 ├── icons.slint       # kumpulan ikon vektor
-├── components.slint  # GlassPillButton, GlassIconButton, BatteryRing, AudioWave, PlasmaOrb
-├── compact.slint     # tampilan Stealth filament & Compact/Closed Pill 3-slot
-├── hud.slint         # Hardware HUD (Headphone & Charging)
+├── components.slint  # GlassSurface, GlassPillButton, GlassIconButton, BatteryRing, AudioWave, PlasmaOrb
+├── compact.slint     # tampilan Stealth filament iridescent & Compact/Closed Pill 3-slot
+├── hud.slint         # Hardware HUD (Headphone & Charging) dengan warna semantik iOS
 └── pages/            # music.slint, focus.slint, water.slint, shelf.slint, todo.slint
 ```
 
