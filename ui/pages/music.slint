@@ -1,4 +1,5 @@
 import { Theme, Motion } from "../theme.slint";
+import { AudioWave } from "../components.slint";
 import {
     IconMusic,
     IconPrev,
@@ -11,6 +12,8 @@ import {
 
 component GlassSeekBar inherits Rectangle {
     in property <bool> seek-enabled: false;
+    in property <color> accent-color: Theme.ios-pink;
+    in property <color> accent-secondary: Theme.ios-indigo;
     in-out property <float> seek-fraction: 0.0;
     in-out property <bool> seek-dragging: false;
 
@@ -29,14 +32,14 @@ component GlassSeekBar inherits Rectangle {
         x: 0px;
         y: (parent.height - self.height) / 2;
         width: parent.width;
-        height: root.active ? 4px : 2.5px;
+        height: root.active ? 4.5px : 3px;
         border-radius: self.height / 2;
-        background: #FFFFFF20;
+        background: Theme.glass-track;
         clip: true;
 
         animate height {
-            duration: 160ms;
-            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+            duration: Motion.fast;
+            easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
         }
 
         Rectangle {
@@ -45,23 +48,35 @@ component GlassSeekBar inherits Rectangle {
             width: parent.width * root.clamped-fraction;
             height: parent.height;
             border-radius: parent.border-radius;
-            background: root.seek-enabled ? #FFFFFFE6 : Theme.ink-dim;
+            background: root.seek-enabled
+                ? @linear-gradient(90deg, root.accent-secondary 0%, root.accent-color 100%)
+                : Theme.ink-dim;
         }
     }
 
-    // Animated thumb dot
+    // Animated iOS spring thumb dot
     if root.seek-enabled: Rectangle {
-        x: clamp(parent.width * root.clamped-fraction - 4px, 0px, max(parent.width - 8px, 0px));
+        x: clamp(parent.width * root.clamped-fraction - 4.5px, 0px, max(parent.width - 9px, 0px));
         y: (parent.height - self.height) / 2;
-        width: 8px;
-        height: 8px;
-        border-radius: 4px;
-        background: #FFFFFF;
+        width: 9px;
+        height: 9px;
+        border-radius: 4.5px;
+        background: Theme.ink;
+        border-width: 1px;
+        border-color: root.accent-color.with-alpha(0.65);
+        drop-shadow-blur: 6px;
+        drop-shadow-color: root.accent-color.with-alpha(0.45);
         opacity: root.active ? 1.0 : 0.0;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: root.seek-dragging ? 1.25 : (root.active ? 1.0 : 0.5);
 
         animate opacity {
-            duration: 140ms;
+            duration: Motion.fast;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+        }
+        animate transform-scale {
+            duration: Motion.base;
+            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
         }
     }
 
@@ -93,38 +108,64 @@ component AlbumArtFrame inherits Rectangle {
     in property <length> art-size: 64px;
     in property <length> art-radius: 12px;
     in property <bool> has-album-art: false;
+    in property <bool> playing: false;
     in property <image> album-art;
+    in property <color> glow-color: Theme.ios-pink;
 
     width: root.art-size;
     height: root.art-size;
-    border-radius: root.art-radius;
-    background: Theme.glass-card;
-    border-width: 1px;
-    border-color: #FFFFFF28;
-    clip: true;
+    background: transparent;
 
-    if root.has-album-art: Image {
+    Rectangle {
         width: parent.width;
         height: parent.height;
-        source: root.album-art;
-        image-fit: cover;
-    }
+        border-radius: root.art-radius;
+        background: Theme.glass-card;
+        border-width: 1px;
+        border-color: root.has-album-art
+            ? Theme.glass-edge-top.with-alpha(Theme.dark-mode ? 0.35 : 0.72)
+            : Theme.glass-rim;
+        drop-shadow-blur: root.has-album-art ? 14px : 6px;
+        drop-shadow-offset-y: 3px;
+        drop-shadow-color: root.has-album-art
+            ? root.glow-color.with-alpha(Theme.dark-mode ? 0.48 : 0.32)
+            : Theme.glass-shadow;
+        clip: true;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: (root.has-album-art && !root.playing) ? 0.95 : 1.0;
 
-    if !root.has-album-art: IconMusic {
-        width: root.art-size * 0.38;
-        height: root.art-size * 0.38;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        tint: Theme.ink-3;
-    }
+        animate transform-scale {
+            duration: Motion.emphasized;
+            easing: cubic-bezier(0.34, 1.42, 0.64, 1.0);
+        }
+        animate drop-shadow-color, drop-shadow-blur {
+            duration: Motion.slow;
+            easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+        }
 
-    // Subtle top glass edge highlight
-    Rectangle {
-        x: 6px;
-        y: 0px;
-        width: max(0px, parent.width - 12px);
-        height: 1px;
-        background: @linear-gradient(90deg, transparent 0%, #FFFFFF36 50%, transparent 100%);
+        if root.has-album-art: Image {
+            width: parent.width;
+            height: parent.height;
+            source: root.album-art;
+            image-fit: cover;
+        }
+
+        if !root.has-album-art: IconMusic {
+            width: root.art-size * 0.38;
+            height: root.art-size * 0.38;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            tint: Theme.ios-pink;
+        }
+
+        // Specular top glass edge highlight
+        Rectangle {
+            x: 6px;
+            y: 0px;
+            width: max(0px, parent.width - 12px);
+            height: 1px;
+            background: @linear-gradient(90deg, transparent 0%, Theme.glass-edge-top 50%, transparent 100%);
+        }
     }
 }
 
@@ -138,24 +179,28 @@ component FrostedCircleSkip inherits Rectangle {
     height: root.btn-size;
     background: transparent;
 
-    private property <length> inner-size: (skip-touch.pressed && root.enabled) ? root.btn-size - 2px : root.btn-size;
-
     Rectangle {
-        width: root.inner-size;
-        height: root.inner-size;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        width: parent.width;
+        height: parent.height;
         border-radius: self.width / 2;
         background: root.enabled
             ? (skip-touch.pressed ? Theme.glass-pill-press : (skip-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
             : Theme.glass-card;
         border-width: 1px;
-        border-color: (root.enabled && skip-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+        border-color: (root.enabled && skip-touch.has-hover) ? Theme.glass-specular : Theme.glass-rim-subtle;
         opacity: root.enabled ? 1.0 : 0.38;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: (skip-touch.pressed && root.enabled)
+            ? 0.88
+            : ((skip-touch.has-hover && root.enabled) ? 1.06 : 1.0);
 
-        animate width, height, x, y, background, border-color, opacity {
-            duration: 160ms;
+        animate background, border-color, opacity {
+            duration: Motion.base;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+        }
+        animate transform-scale {
+            duration: skip-touch.pressed ? Motion.instant : Motion.emphasized;
+            easing: skip-touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
         }
 
         if !root.is-next: IconPrev {
@@ -188,34 +233,55 @@ component FrostedCircleSkip inherits Rectangle {
 component HeroPlayButton inherits Rectangle {
     in property <length> btn-size: 34px;
     in property <bool> playing: false;
+    in property <color> accent-color: Theme.ios-pink;
     callback clicked();
 
     width: root.btn-size;
     height: root.btn-size;
     background: transparent;
 
-    private property <length> inner-size: play-touch.pressed ? root.btn-size - 3px : root.btn-size;
-
     Rectangle {
-        width: root.inner-size;
-        height: root.inner-size;
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
+        width: parent.width;
+        height: parent.height;
         border-radius: self.width / 2;
-        background: play-touch.pressed ? #FFFFFF22 : (play-touch.has-hover ? #FFFFFF42 : #FFFFFF2E);
+        background: root.playing
+            ? (play-touch.pressed
+                ? root.accent-color.with-alpha(Theme.dark-mode ? 0.56 : 0.44)
+                : (play-touch.has-hover
+                    ? root.accent-color.with-alpha(Theme.dark-mode ? 0.42 : 0.34)
+                    : root.accent-color.with-alpha(Theme.dark-mode ? 0.32 : 0.24)))
+            : (play-touch.pressed
+                ? Theme.glass-pill-press
+                : (play-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill));
         border-width: 1px;
-        border-color: play-touch.has-hover ? #FFFFFF75 : #FFFFFF58;
-
-        drop-shadow-blur: play-touch.has-hover || root.playing ? 10px : 4px;
-        drop-shadow-color: play-touch.has-hover ? #FFFFFF30 : (root.playing ? #FFFFFF1C : #FFFFFF0C);
+        border-color: root.playing
+            ? root.accent-color.with-alpha(play-touch.has-hover ? 0.78 : 0.58)
+            : (play-touch.has-hover ? Theme.glass-specular : Theme.glass-rim);
+        drop-shadow-blur: play-touch.has-hover || root.playing ? 12px : 5px;
+        drop-shadow-offset-y: 2px;
+        drop-shadow-color: root.playing
+            ? root.accent-color.with-alpha(play-touch.has-hover ? 0.42 : 0.28)
+            : Theme.glass-shadow;
+        transform-origin: { x: self.width / 2, y: self.height / 2 };
+        transform-scale: play-touch.pressed ? 0.90 : (play-touch.has-hover ? 1.05 : 1.0);
 
         animate background, border-color, drop-shadow-blur, drop-shadow-color {
             duration: Motion.base;
-            easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+            easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
         }
-        animate width, height, x, y {
+        animate transform-scale {
             duration: play-touch.pressed ? Motion.instant : Motion.emphasized;
             easing: play-touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
+        }
+
+        // Top specular glint
+        Rectangle {
+            x: parent.width * 0.24;
+            y: 1px;
+            width: parent.width * 0.52;
+            height: 1px;
+            background: Theme.glass-edge-top;
+            opacity: play-touch.pressed ? 0.25 : 0.70;
         }
 
         // Play/pause glyphs crossfade with a small rotate-in swap.
@@ -224,7 +290,7 @@ component HeroPlayButton inherits Rectangle {
             height: root.btn-size * 0.40;
             x: (parent.width - self.width) / 2;
             y: (parent.height - self.height) / 2;
-            tint: #FFFFFF;
+            tint: Theme.ink;
             opacity: root.playing ? 1.0 : 0.0;
             transform-scale: root.playing ? 1.0 : 0.6;
             transform-rotation: root.playing ? 0deg : -45deg;
@@ -237,7 +303,7 @@ component HeroPlayButton inherits Rectangle {
             height: root.btn-size * 0.40;
             x: (parent.width - self.width) / 2 + 1px;
             y: (parent.height - self.height) / 2;
-            tint: #FFFFFF;
+            tint: Theme.ink;
             opacity: root.playing ? 0.0 : 1.0;
             transform-scale: root.playing ? 0.6 : 1.0;
             transform-rotation: root.playing ? 45deg : 0deg;
@@ -257,22 +323,33 @@ component HeroPlayButton inherits Rectangle {
 component LyricsTogglePill inherits Rectangle {
     in property <bool> active: false;
     in property <bool> compact: false;
+    in property <color> accent-color: Theme.ios-pink;
     callback clicked();
 
     height: 22px;
     width: root.compact ? 54px : 62px;
     border-radius: 11px;
     background: root.active
-        ? (lyr-touch.pressed ? #FFFFFF38 : (lyr-touch.has-hover ? #FFFFFF2E : #FFFFFF24))
+        ? (lyr-touch.pressed
+            ? root.accent-color.with-alpha(0.76)
+            : (lyr-touch.has-hover ? root.accent-color.with-alpha(0.95) : root.accent-color.with-alpha(0.84)))
         : (lyr-touch.pressed ? Theme.glass-pill-press : (lyr-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill));
     border-width: 1px;
     border-color: root.active
-        ? #FFFFFF4D
-        : (lyr-touch.has-hover ? Theme.glass-rim : Theme.glass-rim-subtle);
+        ? Theme.glass-edge-top.with-alpha(0.45)
+        : (lyr-touch.has-hover ? Theme.glass-specular : Theme.glass-rim-subtle);
+    drop-shadow-blur: root.active ? 10px : 0px;
+    drop-shadow-color: root.active ? root.accent-color.with-alpha(0.32) : transparent;
+    transform-origin: { x: self.width / 2, y: self.height / 2 };
+    transform-scale: lyr-touch.pressed ? 0.93 : 1.0;
 
-    animate background, border-color {
-        duration: 160ms;
-        easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+    animate background, border-color, drop-shadow-blur, drop-shadow-color {
+        duration: Motion.base;
+        easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
+    }
+    animate transform-scale {
+        duration: lyr-touch.pressed ? Motion.instant : Motion.emphasized;
+        easing: lyr-touch.pressed ? cubic-bezier(0.2, 0.0, 0.0, 1.0) : cubic-bezier(0.34, 1.56, 0.64, 1.0);
     }
 
     HorizontalLayout {
@@ -285,18 +362,18 @@ component LyricsTogglePill inherits Rectangle {
             width: root.compact ? 10.5px : 11.5px;
             height: root.compact ? 10.5px : 11.5px;
             y: (parent.height - self.height) / 2;
-            tint: root.active ? #FFFFFF : (lyr-touch.has-hover ? Theme.ink : Theme.ink-2);
+            tint: root.active ? Theme.on-accent : (lyr-touch.has-hover ? Theme.ink : Theme.ink-2);
         }
 
         Text {
             text: "Lyrics";
-            color: root.active ? #FFFFFF : (lyr-touch.has-hover ? Theme.ink : Theme.ink-2);
+            color: root.active ? Theme.on-accent : (lyr-touch.has-hover ? Theme.ink : Theme.ink-2);
             font-size: root.compact ? 9.5px : 10px;
             font-weight: 600;
             vertical-alignment: center;
 
             animate color {
-                duration: 160ms;
+                duration: Motion.fast;
                 easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
             }
         }
@@ -332,7 +409,7 @@ export component MusicPage inherits Rectangle {
     in property <string> lyrics-line-curr: "Play a track to see lyrics";
     in property <string> lyrics-line-next: "";
     in property <int> lyrics-revision: 0;
-    in property <color> lyrics-glow-color: #1E3A8A;
+    in property <color> lyrics-glow-color: #FF375F;
     in property <float> wave-0: 0.0;
     in property <float> wave-1: 0.0;
     in property <float> wave-2: 0.0;
@@ -352,6 +429,11 @@ export component MusicPage inherits Rectangle {
     preferred-height: 104px;
     background: transparent;
 
+    private property <color> music-accent: root.has-album-art ? root.lyrics-glow-color : Theme.ios-pink;
+    private property <color> music-accent-2: root.has-album-art
+        ? root.lyrics-glow-color.mix(Theme.ios-indigo, 0.42)
+        : Theme.ios-indigo;
+
     // One-frame snap + smooth vertical glide when lyrics-revision increments
     private property <bool> lyrics-entering: false;
 
@@ -363,7 +445,8 @@ export component MusicPage inherits Rectangle {
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;
     animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
-    animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
+    animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
+    animate music-accent, music-accent-2 { duration: Motion.slow; easing: cubic-bezier(0.22, 1.0, 0.36, 1.0); }
 
     lyrics-reveal-timer := Timer {
         interval: 16ms;
@@ -390,7 +473,7 @@ export component MusicPage inherits Rectangle {
         padding-bottom: 6px;
         spacing: 12px;
 
-        // Left: 64x64 squircle album art (no radial glow halo)
+        // Left: 64x64 squircle album art with dynamic artwork shadow
         Rectangle {
             opacity: clamp(root.enter-0, 0.0, 1.0);
             transform-scale: 0.78 + 0.22 * root.enter-0;
@@ -403,7 +486,9 @@ export component MusicPage inherits Rectangle {
                 art-size: 64px;
                 art-radius: 12px;
                 has-album-art: root.has-album-art;
+                playing: root.media-playing;
                 album-art: root.album-art;
+                glow-color: root.music-accent;
             }
         }
 
@@ -417,7 +502,7 @@ export component MusicPage inherits Rectangle {
                 alignment: space-between;
                 spacing: 2px;
 
-                // Top right: Title, subtitle, and clickable frosted white Source App Pill
+                // Top right: Title, subtitle, and clickable frosted Source App Pill
                 HorizontalLayout {
                     height: 32px;
                     spacing: 8px;
@@ -431,7 +516,7 @@ export component MusicPage inherits Rectangle {
                         Text {
                             min-width: 0px;
                             text: root.track-title;
-                            color: #FFFFFF;
+                            color: Theme.ink;
                             font-size: 13.5px;
                             font-weight: 700;
                             overflow: TextOverflow.elide;
@@ -440,14 +525,14 @@ export component MusicPage inherits Rectangle {
                         Text {
                             min-width: 0px;
                             text: root.track-subtitle;
-                            color: #FFFFFFA6;
+                            color: Theme.ink-2;
                             font-size: 10.5px;
                             font-weight: 400;
                             overflow: TextOverflow.elide;
                         }
                     }
 
-                    // Clickable frosted white Source App Pill
+                    // Clickable frosted Source App Pill
                     Rectangle {
                         y: (parent.height - self.height) / 2;
                         height: 20px;
@@ -457,12 +542,18 @@ export component MusicPage inherits Rectangle {
                             ? (source-touch.pressed ? Theme.glass-pill-press : (source-touch.has-hover ? Theme.glass-pill-hover : Theme.glass-pill))
                             : Theme.glass-card;
                         border-width: 1px;
-                        border-color: (root.media-available && source-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
+                        border-color: (root.media-available && source-touch.has-hover) ? Theme.glass-specular : Theme.glass-rim-subtle;
                         opacity: root.media-available ? 1.0 : 0.0;
+                        transform-origin: { x: self.width / 2, y: self.height / 2 };
+                        transform-scale: (source-touch.pressed && root.media-available) ? 0.94 : 1.0;
 
                         animate background, border-color, opacity {
-                            duration: 160ms;
+                            duration: Motion.fast;
                             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                        }
+                        animate transform-scale {
+                            duration: source-touch.pressed ? Motion.instant : Motion.emphasized;
+                            easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
                         }
 
                         HorizontalLayout {
@@ -475,13 +566,13 @@ export component MusicPage inherits Rectangle {
                                 min-width: 0px;
                                 text: root.media-source;
                                 color: source-touch.has-hover ? Theme.ink : Theme.ink-2;
-                                font-size: 9.5px;
+                                font-size: 10px;
                                 font-weight: 600;
                                 vertical-alignment: center;
                                 overflow: TextOverflow.elide;
 
                                 animate color {
-                                    duration: 160ms;
+                                    duration: Motion.fast;
                                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
                             }
@@ -490,7 +581,7 @@ export component MusicPage inherits Rectangle {
                                 width: 10px;
                                 height: 10px;
                                 y: (parent.height - self.height) / 2;
-                                tint: source-touch.has-hover ? #FFFFFF : Theme.ink-2;
+                                tint: source-touch.has-hover ? Theme.ink : Theme.ink-2;
                             }
                         }
 
@@ -515,7 +606,7 @@ export component MusicPage inherits Rectangle {
                         min-width: 30px;
                         text: root.elapsed-text;
                         color: Theme.ink-3;
-                        font-size: 9.5px;
+                        font-size: 10px;
                         font-weight: 500;
                         vertical-alignment: center;
                     }
@@ -523,6 +614,8 @@ export component MusicPage inherits Rectangle {
                     GlassSeekBar {
                         horizontal-stretch: 1;
                         seek-enabled: root.seek-enabled;
+                        accent-color: root.music-accent;
+                        accent-secondary: root.music-accent-2;
                         seek-fraction <=> root.seek-fraction;
                         seek-dragging <=> root.seek-dragging;
                         seek-start => {
@@ -540,14 +633,14 @@ export component MusicPage inherits Rectangle {
                         min-width: 34px;
                         text: root.remaining-text;
                         color: Theme.ink-3;
-                        font-size: 9.5px;
+                        font-size: 10px;
                         font-weight: 500;
                         vertical-alignment: center;
                         horizontal-alignment: right;
                     }
                 }
 
-                // Transport row: subtle white wave on left, Prev/Play/Next centered, Lyrics pill on right
+                // Transport row: vibrant gradient wave on left, Prev/Play/Next centered, Lyrics pill on right
                 HorizontalLayout {
                     height: 34px;
                     spacing: 0px;
@@ -558,32 +651,22 @@ export component MusicPage inherits Rectangle {
                         height: parent.height;
                         background: transparent;
 
-                        HorizontalLayout {
+                        AudioWave {
                             x: 2px;
                             y: (parent.height - self.height) / 2;
-                            height: 12px;
-                            spacing: 2px;
-                            alignment: start;
-                            opacity: root.media-playing ? 0.90 : (root.media-available ? 0.30 : 0.14);
-
-                            animate opacity {
-                                duration: 220ms;
-                                easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
-                            }
-
-                            for level in [root.wave-0, root.wave-1, root.wave-2, root.wave-3, root.wave-4]: Rectangle {
-                                width: 2px;
-                                height: 12px;
-                                background: transparent;
-
-                                Rectangle {
-                                    width: 2px;
-                                    height: 2.5px + clamp(level, 0.0, 1.0) * 9.5px;
-                                    y: (parent.height - self.height) / 2;
-                                    border-radius: 1px;
-                                    background: root.media-playing ? #FFFFFF : Theme.ink-3;
-                                }
-                            }
+                            wave-0: root.wave-0;
+                            wave-1: root.wave-1;
+                            wave-2: root.wave-2;
+                            wave-3: root.wave-3;
+                            wave-4: root.wave-4;
+                            bar-width: 2px;
+                            bar-gap: 2px;
+                            max-height: 12px;
+                            min-height: 2.5px;
+                            bar-color: root.media-playing ? root.music-accent : Theme.ink-3;
+                            bar-color-secondary: root.media-playing ? root.music-accent-2 : Theme.ink-3;
+                            active: root.media-playing;
+                            inactive-opacity: root.media-available ? 0.34 : 0.16;
                         }
                     }
 
@@ -608,6 +691,7 @@ export component MusicPage inherits Rectangle {
                             y: (parent.height - self.height) / 2;
                             btn-size: 34px;
                             playing: root.media-playing;
+                            accent-color: root.music-accent;
                             clicked => {
                                 root.media-play-pause();
                             }
@@ -624,7 +708,7 @@ export component MusicPage inherits Rectangle {
                         }
                     }
 
-                    // Right-aligned frosted white Lyrics pill
+                    // Right-aligned frosted Lyrics pill
                     Rectangle {
                         width: 62px;
                         height: parent.height;
@@ -635,6 +719,7 @@ export component MusicPage inherits Rectangle {
                             y: (parent.height - self.height) / 2;
                             active: root.lyrics-enabled;
                             compact: false;
+                            accent-color: root.music-accent;
                             clicked => {
                                 root.lyrics-toggle();
                             }
@@ -670,7 +755,9 @@ export component MusicPage inherits Rectangle {
                     art-size: 42px;
                     art-radius: 10px;
                     has-album-art: root.has-album-art;
+                    playing: root.media-playing;
                     album-art: root.album-art;
+                    glow-color: root.music-accent;
                 }
 
                 VerticalLayout {
@@ -682,7 +769,7 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.track-title;
-                        color: #FFFFFF;
+                        color: Theme.ink;
                         font-size: 12px;
                         font-weight: 700;
                         overflow: TextOverflow.elide;
@@ -691,7 +778,7 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.track-subtitle;
-                        color: #FFFFFFA6;
+                        color: Theme.ink-2;
                         font-size: 10px;
                         overflow: TextOverflow.elide;
                     }
@@ -706,7 +793,7 @@ export component MusicPage inherits Rectangle {
                 Text {
                     text: root.elapsed-text;
                     color: Theme.ink-3;
-                    font-size: 9.5px;
+                    font-size: 10px;
                     font-weight: 500;
                     vertical-alignment: center;
                 }
@@ -714,6 +801,8 @@ export component MusicPage inherits Rectangle {
                 GlassSeekBar {
                     horizontal-stretch: 1;
                     seek-enabled: root.seek-enabled;
+                    accent-color: root.music-accent;
+                    accent-secondary: root.music-accent-2;
                     seek-fraction <=> root.seek-fraction;
                     seek-dragging <=> root.seek-dragging;
                     seek-start => {
@@ -730,7 +819,7 @@ export component MusicPage inherits Rectangle {
                 Text {
                     text: root.remaining-text;
                     color: Theme.ink-3;
-                    font-size: 9.5px;
+                    font-size: 10px;
                     font-weight: 500;
                     vertical-alignment: center;
                     horizontal-alignment: right;
@@ -746,6 +835,7 @@ export component MusicPage inherits Rectangle {
                     y: (parent.height - self.height) / 2;
                     active: root.lyrics-enabled;
                     compact: true;
+                    accent-color: root.music-accent;
                     clicked => {
                         root.lyrics-toggle();
                     }
@@ -769,6 +859,7 @@ export component MusicPage inherits Rectangle {
                         y: (parent.height - self.height) / 2;
                         btn-size: 28px;
                         playing: root.media-playing;
+                        accent-color: root.music-accent;
                         clicked => {
                             root.media-play-pause();
                         }
@@ -787,34 +878,32 @@ export component MusicPage inherits Rectangle {
             }
         }
 
-        // Vertical 1px white glass divider
+        // Vertical 1px frosted glass divider
         Rectangle {
             width: 1px;
-            background: #FFFFFF1A;
+            background: Theme.glass-divider;
         }
 
-        // Right column: Monochrome white frosted Karaoke viewport
+        // Right column: Dual-Mode iOS Liquid Glass Karaoke viewport
         Rectangle {
             horizontal-stretch: 1;
             clip: true;
             background: transparent;
 
-            // Animated vertical glide/fade container driven by lyrics-revision
+            // Animated vertical glide/scale/fade container driven by lyrics-revision
             Rectangle {
                 x: 0px;
-                y: root.lyrics-entering ? 6px : 0px;
+                y: root.lyrics-entering ? 7px : 0px;
                 width: parent.width;
                 height: parent.height;
-                opacity: root.lyrics-entering ? 0.15 : 1.0;
+                opacity: root.lyrics-entering ? 0.0 : 1.0;
+                transform-origin: { x: self.width * 0.25, y: self.height / 2 };
+                transform-scale: root.lyrics-entering ? 0.965 : 1.0;
                 background: transparent;
 
-                animate opacity {
-                    duration: root.lyrics-entering ? 0ms : 220ms;
-                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
-                }
-                animate y {
-                    duration: root.lyrics-entering ? 0ms : 220ms;
-                    easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
+                animate opacity, y, transform-scale {
+                    duration: root.lyrics-entering ? 0ms : Motion.base;
+                    easing: cubic-bezier(0.22, 1.0, 0.36, 1.0);
                 }
 
                 if root.lyrics-available: VerticalLayout {
@@ -826,20 +915,34 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.lyrics-line-prev;
-                        color: #FFFFFF60;
+                        color: Theme.ink-3;
                         font-size: 10px;
                         font-weight: 500;
                         overflow: TextOverflow.elide;
                         horizontal-alignment: left;
                     }
 
-                    // Clean frosted white glass active karaoke capsule
+                    // Elevated iOS frosted active karaoke capsule
                     Rectangle {
                         height: 28px;
                         border-radius: 9px;
-                        background: #FFFFFF1A;
+                        background: @linear-gradient(180deg,
+                            root.music-accent.with-alpha(Theme.dark-mode ? 0.24 : 0.16) 0%,
+                            Theme.glass-card-bottom-hover 100%);
                         border-width: 1px;
-                        border-color: #FFFFFF38;
+                        border-color: root.music-accent.with-alpha(Theme.dark-mode ? 0.52 : 0.42);
+                        drop-shadow-blur: 10px;
+                        drop-shadow-color: root.music-accent.with-alpha(Theme.dark-mode ? 0.24 : 0.16);
+
+                        // Specular top line
+                        Rectangle {
+                            x: 8px;
+                            y: 1px;
+                            width: max(0px, parent.width - 16px);
+                            height: 1px;
+                            background: @linear-gradient(90deg, transparent 0%, Theme.glass-edge-top 50%, transparent 100%);
+                            opacity: 0.7;
+                        }
 
                         HorizontalLayout {
                             padding-left: 10px;
@@ -850,7 +953,7 @@ export component MusicPage inherits Rectangle {
                                 horizontal-stretch: 1;
                                 min-width: 0px;
                                 text: root.lyrics-line-curr;
-                                color: #FFFFFF;
+                                color: Theme.ink;
                                 font-size: 12px;
                                 font-weight: 700;
                                 overflow: TextOverflow.elide;
@@ -863,7 +966,7 @@ export component MusicPage inherits Rectangle {
                     Text {
                         min-width: 0px;
                         text: root.lyrics-line-next;
-                        color: #FFFFFF60;
+                        color: Theme.ink-3;
                         font-size: 10px;
                         font-weight: 500;
                         overflow: TextOverflow.elide;
@@ -896,14 +999,14 @@ export component MusicPage inherits Rectangle {
                             height: 4.5px;
                             y: (parent.height - self.height) / 2;
                             border-radius: 2.25px;
-                            background: #FFFFFF;
+                            background: root.music-accent;
                             opacity: 0.30 + 0.70 * (0.5 + 0.5 * Math.sin(((animation-tick() / 1s) * 320.0 - dot-idx * 70.0) * 1deg));
                         }
                     }
                 }
             }
 
-            // Subtle white pulsing dots in top-right if refreshing while lines exist
+            // Subtle pulsing dots in top-right if refreshing while lines exist
             if root.lyrics-available && root.lyrics-loading: HorizontalLayout {
                 x: parent.width - 24px;
                 y: 2px;
@@ -916,7 +1019,7 @@ export component MusicPage inherits Rectangle {
                     width: 3px;
                     height: 3px;
                     border-radius: 1.5px;
-                    background: #FFFFFF;
+                    background: root.music-accent;
                     opacity: 0.30 + 0.70 * (0.5 + 0.5 * Math.sin(((animation-tick() / 1s) * 320.0 - dot-idx * 70.0) * 1deg));
                 }
             }
