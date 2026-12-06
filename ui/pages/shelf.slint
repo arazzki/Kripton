@@ -15,11 +15,9 @@ component ShelfNavArrow inherits Rectangle {
     width: 20px;
     background: transparent;
 
-    private property <length> btn-h: nav-touch.pressed && root.enabled ? 24px : 26px;
-
     Rectangle {
         width: 20px;
-        height: root.btn-h;
+        height: 26px;
         y: (parent.height - self.height) / 2;
         border-radius: 10px;
         background: root.enabled
@@ -28,9 +26,16 @@ component ShelfNavArrow inherits Rectangle {
         border-width: 1px;
         border-color: (root.enabled && nav-touch.has-hover) ? Theme.glass-rim : Theme.glass-rim-subtle;
         opacity: root.enabled ? 1.0 : 0.30;
+        transform-scale: (nav-touch.pressed && root.enabled)
+            ? 0.90
+            : ((nav-touch.has-hover && root.enabled) ? 1.05 : 1.0);
 
-        animate height, y, background, border-color, opacity {
-            duration: 160ms;
+        animate transform-scale {
+            duration: Motion.fast;
+            easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+        }
+        animate background, border-color, opacity {
+            duration: Motion.fast;
             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
         }
 
@@ -80,14 +85,14 @@ export component ShelfPage inherits Rectangle {
     preferred-height: 104px;
     background: transparent;
 
-    // Staggered page entrance: hero element pops in, then the controls fade up.
+    // Staggered page entrance: hero stage pops in, then header controls follow.
     private property <bool> entered: false;
     init => {
         root.entered = true;
     }
     private property <float> enter-0: root.entered ? 1.0 : 0.0;
     private property <float> enter-1: root.entered ? 1.0 : 0.0;
-    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.56, 0.64, 1.0); }
+    animate enter-0 { duration: Motion.slow; easing: cubic-bezier(0.34, 1.42, 0.64, 1.0); }
     animate enter-1 { duration: Motion.emphasized; delay: Motion.stagger * 2; easing: cubic-bezier(0.2, 0.0, 0.0, 1.0); }
 
     VerticalLayout {
@@ -99,16 +104,17 @@ export component ShelfPage inherits Rectangle {
         padding-bottom: 4px;
         spacing: 4px;
 
-        // Top header (18px): plain muted summary text + Clear white glass pill
+        // Top header (18px): muted summary text + Clear pill
         HorizontalLayout {
             height: 18px;
             padding-left: 4px;
             padding-right: 4px;
             spacing: 8px;
+            opacity: root.enter-1;
 
             Text {
                 text: root.shelf-summary;
-                color: #FFFFFF80;
+                color: Theme.ink-3;
                 font-size: 10.5px;
                 font-weight: 500;
                 vertical-alignment: center;
@@ -125,16 +131,21 @@ export component ShelfPage inherits Rectangle {
                 height: 18px;
                 border-radius: 9px;
                 background: (clear-touch.pressed && root.shelf-total > 0)
-                    ? Theme.danger.with-alpha(0.32)
+                    ? Theme.danger.with-alpha(0.34)
                     : ((clear-touch.has-hover && root.shelf-total > 0) ? Theme.danger-soft : Theme.glass-pill);
                 border-width: 1px;
                 border-color: (clear-touch.has-hover && root.shelf-total > 0)
-                    ? Theme.danger.with-alpha(0.55)
+                    ? Theme.danger.with-alpha(0.60)
                     : Theme.glass-rim-subtle;
                 opacity: root.shelf-total > 0 ? 1.0 : 0.36;
+                transform-scale: (clear-touch.pressed && root.shelf-total > 0) ? 0.93 : 1.0;
 
+                animate transform-scale {
+                    duration: Motion.fast;
+                    easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
+                }
                 animate background, border-color, opacity {
-                    duration: 160ms;
+                    duration: Motion.fast;
                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
@@ -149,7 +160,7 @@ export component ShelfPage inherits Rectangle {
                     vertical-alignment: center;
 
                     animate color {
-                        duration: 160ms;
+                        duration: Motion.fast;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
                 }
@@ -165,26 +176,33 @@ export component ShelfPage inherits Rectangle {
             }
         }
 
-        // Body (74px): Empty dropzone OR Populated horizontal shelf
+        // Body (74px): Empty iOS blue dropzone OR Populated horizontal glass shelf
         Rectangle {
             opacity: clamp(root.enter-0, 0.0, 1.0);
-            transform-scale: 0.90 + 0.10 * root.enter-0;
+            transform-scale: 0.92 + 0.08 * root.enter-0;
             height: 74px;
             background: transparent;
 
-            // Empty state: frosted white glass dropzone
+            // Empty state: iOS Files Liquid Glass dropzone
             if root.shelf-total == 0: Rectangle {
                 x: 2px;
                 y: 0px;
                 width: parent.width - 4px;
                 height: parent.height;
                 border-radius: 12px;
-                background: root.shelf-drag-active ? #FFFFFF1E : #FFFFFF0A;
+                background: root.shelf-drag-active
+                    ? Theme.ios-blue.with-alpha(0.18)
+                    : @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%);
                 border-width: root.shelf-drag-active ? 1.5px : 1px;
-                border-color: root.shelf-drag-active ? #FFFFFF52 : #FFFFFF22;
+                border-color: root.shelf-drag-active ? Theme.ios-blue : Theme.glass-rim-subtle;
+                transform-scale: root.shelf-drag-active ? 1.01 : 1.0;
 
+                animate transform-scale {
+                    duration: Motion.fast;
+                    easing: cubic-bezier(0.34, 1.42, 0.64, 1.0);
+                }
                 animate background, border-color {
-                    duration: 180ms;
+                    duration: Motion.fast;
                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                 }
 
@@ -198,18 +216,18 @@ export component ShelfPage inherits Rectangle {
                         width: 24px;
                         height: 20px;
                         x: (parent.width - self.width) / 2;
-                        tint: root.shelf-drag-active ? #FFFFFF : Theme.ink-3;
+                        tint: root.shelf-drag-active ? Theme.ios-blue : Theme.ios-blue.with-alpha(0.80);
                     }
 
                     Text {
                         text: root.shelf-drag-active ? "Release to add to Shelf" : "Drag files or folders here";
-                        color: root.shelf-drag-active ? #FFFFFF : Theme.ink;
+                        color: root.shelf-drag-active ? Theme.ios-blue : Theme.ink;
                         font-size: 11.5px;
                         font-weight: 600;
                         horizontal-alignment: center;
 
                         animate color {
-                            duration: 160ms;
+                            duration: Motion.fast;
                             easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                         }
                     }
@@ -242,12 +260,12 @@ export component ShelfPage inherits Rectangle {
                     horizontal-stretch: 1;
                     height: parent.height;
                     border-radius: 12px;
-                    background: root.shelf-drag-active ? #FFFFFF14 : transparent;
+                    background: root.shelf-drag-active ? Theme.ios-blue.with-alpha(0.14) : transparent;
                     border-width: root.shelf-drag-active ? 1.5px : 0px;
-                    border-color: root.shelf-drag-active ? #FFFFFF52 : transparent;
+                    border-color: root.shelf-drag-active ? Theme.ios-blue : transparent;
 
                     animate background, border-color {
-                        duration: 180ms;
+                        duration: Motion.fast;
                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                     }
 
@@ -265,7 +283,7 @@ export component ShelfPage inherits Rectangle {
 
                             private property <bool> hovered: item-touch.has-hover || rm-touch.has-hover;
 
-                            // Visual frosted white card (subtle -1px lift on hover)
+                            // Elevated iOS Liquid Glass card (fixed size for GPU-cached shadow)
                             Rectangle {
                                 x: 0px;
                                 y: card-slot.hovered ? -2px : 0px;
@@ -278,19 +296,26 @@ export component ShelfPage inherits Rectangle {
                                         ? @linear-gradient(180deg, Theme.glass-card-top-hover 0%, Theme.glass-card-bottom-hover 100%)
                                         : @linear-gradient(180deg, Theme.glass-card-top 0%, Theme.glass-card-bottom 100%));
                                 border-width: 1px;
-                                border-color: card-slot.hovered ? Theme.glass-specular : Theme.glass-rim-subtle;
-                                drop-shadow-blur: card-slot.hovered ? 16px : 0px;
-                                drop-shadow-color: card-slot.hovered ? #FFFFFF26 : transparent;
+                                border-color: card-slot.hovered
+                                    ? Theme.ios-blue.with-alpha(0.55)
+                                    : Theme.glass-rim-subtle;
+                                drop-shadow-blur: 10px;
+                                drop-shadow-offset-y: 3px;
+                                drop-shadow-color: card-slot.hovered
+                                    ? Theme.ios-blue.with-alpha(0.24)
+                                    : Theme.glass-shadow.with-alpha(0.18);
                                 opacity: (item.missing ? 0.45 : 1.0) * root.shelf-fade;
-                                transform-scale: item-touch.pressed ? 0.96 : 1.0;
+                                transform-scale: item-touch.pressed
+                                    ? 0.95
+                                    : (card-slot.hovered ? 1.02 : 1.0);
 
-                                animate background, border-color, opacity, drop-shadow-blur, drop-shadow-color {
+                                animate background, border-color, opacity, drop-shadow-color {
                                     duration: Motion.base;
                                     easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                 }
                                 animate y, transform-scale {
                                     duration: Motion.emphasized;
-                                    easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                                    easing: cubic-bezier(0.34, 1.45, 0.64, 1.0);
                                 }
 
                                 // 36x36 rounded thumbnail / icon stage
@@ -298,7 +323,7 @@ export component ShelfPage inherits Rectangle {
                                     width: 36px;
                                     height: 36px;
                                     x: (parent.width - self.width) / 2;
-                                    y: 6px;
+                                    y: 5px;
                                     border-radius: 8px;
                                     background: Theme.glass-pill;
                                     border-width: 1px;
@@ -306,7 +331,7 @@ export component ShelfPage inherits Rectangle {
                                     clip: true;
 
                                     animate border-color {
-                                        duration: 160ms;
+                                        duration: Motion.fast;
                                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
 
@@ -331,7 +356,7 @@ export component ShelfPage inherits Rectangle {
                                         height: 18px;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
-                                        tint: #FFFFFFE6;
+                                        tint: Theme.ios-blue;
                                     }
 
                                     if !item.has-thumbnail && !item.is-directory: IconFileLarge {
@@ -346,7 +371,7 @@ export component ShelfPage inherits Rectangle {
                                 // Filename (9.5px)
                                 Text {
                                     x: 4px;
-                                    y: 43px;
+                                    y: 42.5px;
                                     width: parent.width - 8px;
                                     height: 13px;
                                     text: item.name;
@@ -358,15 +383,15 @@ export component ShelfPage inherits Rectangle {
                                     overflow: TextOverflow.elide;
                                 }
 
-                                // Size / folder / missing text (8.5px)
+                                // Size / folder / missing text (9.5px for legibility)
                                 Text {
                                     x: 4px;
-                                    y: 57px;
+                                    y: 56px;
                                     width: parent.width - 8px;
-                                    height: 12px;
+                                    height: 13px;
                                     text: item.size-text;
                                     color: item.missing ? Theme.danger : Theme.ink-3;
-                                    font-size: 8.5px;
+                                    font-size: 9.5px;
                                     font-weight: 500;
                                     horizontal-alignment: center;
                                     vertical-alignment: center;
@@ -380,7 +405,7 @@ export component ShelfPage inherits Rectangle {
                                     }
                                 }
 
-                                // Subtle frosted 15x15 remove pill
+                                // Frosted 15x15 remove pill with red pop on hover/press
                                 Rectangle {
                                     x: parent.width - 18px;
                                     y: 3px;
@@ -388,16 +413,23 @@ export component ShelfPage inherits Rectangle {
                                     height: 15px;
                                     border-radius: 7.5px;
                                     background: rm-touch.pressed
-                                        ? Theme.danger
-                                        : (rm-touch.has-hover ? Theme.danger.with-alpha(0.42) : #0A0A0CD0);
+                                        ? Theme.ios-red
+                                        : (rm-touch.has-hover ? Theme.danger : Theme.glass-overlay-badge);
                                     border-width: 1px;
-                                    border-color: rm-touch.pressed
-                                        ? Theme.danger
-                                        : (rm-touch.has-hover ? Theme.danger.with-alpha(0.75) : Theme.glass-rim);
+                                    border-color: (rm-touch.pressed || rm-touch.has-hover)
+                                        ? Theme.ios-red
+                                        : Theme.glass-rim;
                                     opacity: (item-touch.has-hover || rm-touch.has-hover) ? 1.0 : 0.0;
+                                    transform-scale: rm-touch.pressed
+                                        ? 0.88
+                                        : (rm-touch.has-hover ? 1.12 : 1.0);
 
+                                    animate transform-scale {
+                                        duration: Motion.fast;
+                                        easing: cubic-bezier(0.34, 1.56, 0.64, 1.0);
+                                    }
                                     animate opacity, background, border-color {
-                                        duration: 160ms;
+                                        duration: Motion.fast;
                                         easing: cubic-bezier(0.2, 0.0, 0.0, 1.0);
                                     }
 
@@ -406,9 +438,9 @@ export component ShelfPage inherits Rectangle {
                                         height: 7px;
                                         x: (parent.width - self.width) / 2;
                                         y: (parent.height - self.height) / 2;
-                                        tint: rm-touch.pressed
+                                        tint: (rm-touch.pressed || rm-touch.has-hover)
                                             ? Theme.on-accent
-                                            : (rm-touch.has-hover ? Theme.ink : Theme.ink-2);
+                                            : Theme.ink;
                                     }
 
                                     rm-touch := TouchArea {
